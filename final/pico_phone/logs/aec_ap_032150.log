@@ -1,0 +1,124 @@
+     0.99 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     1.99 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     2.99 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     3.99 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     4.57 DHCPS: client connected: MAC=28:cd:c1:15:14:7b IP=192.168.4.16
+     4.99 S tx=45 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=258 out=258 aec=2407
+     5.99 S tx=170 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=215 out=215 aec=2606
+     6.99 S tx=295 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=277 out=277 aec=2593
+     7.99 S tx=420 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=270 out=270 aec=2585
+     8.99 S tx=545 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=319 out=319 aec=2569
+     9.99 S tx=670 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=263 out=263 aec=2589
+    10.99 S tx=795 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=294 out=294 aec=2602
+    11.99 S tx=920 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=304 out=304 aec=2580
+    12.99 S tx=1045 err=0 rx=105 d=105 lost=0 ring=3 under=0 over=0 micmiss=0 aecdrop=0 in=406 out=406 aec=6257
+    13.99 S tx=1170 err=0 rx=227 d=122 lost=3 ring=7 under=1 over=21 micmiss=0 aecdrop=0 in=467 out=457 aec=6198
+    14.99 S tx=1295 err=0 rx=350 d=123 lost=3 ring=5 under=1 over=21 micmiss=0 aecdrop=0 in=370 out=273 aec=6226
+    15.99 S tx=1420 err=0 rx=476 d=126 lost=4 ring=7 under=1 over=21 micmiss=0 aecdrop=0 in=1121 out=1157 aec=6740
+    17.00 S tx=1537 err=0 rx=517 d=41 lost=12 ring=8 under=2 over=25 micmiss=9 aecdrop=0 in=409 out=506 aec=6647
+    18.00 S tx=1623 err=0 rx=579 d=62 lost=118 ring=3 under=7 over=49 micmiss=44 aecdrop=4 in=236 out=245 aec=6136
+    19.02 S tx=1708 err=0 rx=594 d=15 lost=119 ring=0 under=10 over=49 micmiss=80 aecdrop=10 in=392 out=392 aec=5220
+    20.03 S tx=1790 err=0 rx=594 d=0 lost=119 ring=0 under=10 over=49 micmiss=119 aecdrop=15 in=376 out=376 aec=2743
+    21.04 S tx=1882 err=0 rx=605 d=11 lost=350 ring=0 under=14 over=49 micmiss=148 aecdrop=21 in=353 out=405 aec=6205
+    22.04 S tx=1980 err=0 rx=609 d=4 lost=437 ring=0 under=18 over=49 micmiss=172 aecdrop=25 in=355 out=355 aec=5014
+    23.04 S tx=2076 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=195 aecdrop=31 in=237 out=237 aec=2477
+    24.04 S tx=2173 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=219 aecdrop=35 in=229 out=229 aec=2430
+    24.96 LINK DEAD, restarting discovery
+    25.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=255 out=255 aec=2434
+    26.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    27.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    28.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    29.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    30.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    31.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    32.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    33.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    34.96 S tx=2259 err=0 rx=609 d=0 lost=437 ring=0 under=18 over=49 micmiss=245 aecdrop=37 in=0 out=0 aec=0
+    35.07 <<PORT DROPPED>>
+    38.10 CFG role=AP sim_echo=1 gain=3 core1_aec=1
+    38.10 BOOT: after watchdog reset
+    39.96 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    40.96 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    41.96 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    42.95 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    43.96 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    44.96 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    45.59 DHCPS: client connected: MAC=28:cd:c1:15:14:7b IP=192.168.4.16
+    45.95 S tx=39 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=980 out=980 aec=2391
+    46.96 S tx=164 err=0 rx=113 d=113 lost=0 ring=3 under=0 over=0 micmiss=0 aecdrop=0 in=4196 out=1370 aec=6284
+    47.96 S tx=289 err=0 rx=238 d=125 lost=0 ring=3 under=0 over=0 micmiss=0 aecdrop=0 in=2080 out=1691 aec=6648
+    48.95 S tx=414 err=0 rx=363 d=125 lost=0 ring=4 under=0 over=0 micmiss=0 aecdrop=0 in=786 out=944 aec=6674
+    49.96 S tx=539 err=0 rx=385 d=22 lost=0 ring=0 under=2 over=0 micmiss=0 aecdrop=0 in=539 out=500 aec=6630
+    50.96 S tx=664 err=0 rx=411 d=26 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=307 out=307 aec=6064
+    51.96 S tx=789 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=596 out=596 aec=2626
+    52.96 S tx=914 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=938 out=938 aec=2599
+    53.45 LINK DEAD, restarting discovery
+    54.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=1433 out=1433 aec=2578
+    55.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    56.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    57.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    58.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    59.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    60.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    61.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    62.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    63.45 S tx=976 err=0 rx=411 d=0 lost=6 ring=0 under=3 over=18 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    63.55 <<PORT DROPPED>>
+    66.59 CFG role=AP sim_echo=1 gain=3 core1_aec=1
+    66.59 BOOT: after watchdog reset
+    68.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    69.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    70.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    71.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    72.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    73.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    74.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    75.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    76.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    77.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    78.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    79.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    79.51 DHCPS: client connected: MAC=28:cd:c1:15:14:7b IP=192.168.4.16
+    80.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    81.10 DHCPS: client connected: MAC=28:cd:c1:15:14:7b IP=192.168.4.16
+    81.44 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    82.44 S tx=33 err=0 rx=30 d=30 lost=0 ring=4 under=0 over=0 micmiss=0 aecdrop=0 in=2177 out=1548 aec=6282
+    83.44 S tx=158 err=0 rx=111 d=81 lost=2 ring=0 under=2 over=0 micmiss=0 aecdrop=0 in=2425 out=1208 aec=6661
+    84.44 S tx=268 err=0 rx=153 d=42 lost=34 ring=8 under=5 over=4 micmiss=13 aecdrop=2 in=1191 out=445 aec=6261
+    85.82 [CYW43] STALL(0;120-120): timeout
+    85.82 [CYW43] send_ethernet failed: -2
+    85.82 S tx=315 err=1 rx=158 d=5 lost=104 ring=0 under=7 over=5 micmiss=137 aecdrop=2 in=1175 out=995 aec=6684
+    86.82 S tx=342 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=235 aecdrop=3 in=1633 out=1633 aec=2439
+    87.61 LINK DEAD, restarting discovery
+    88.62 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=1527 out=1527 aec=2402
+    89.61 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    90.61 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    91.62 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    92.62 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    93.61 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    94.61 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    95.61 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    96.62 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    97.62 S tx=406 err=1 rx=158 d=0 lost=104 ring=0 under=7 over=5 micmiss=267 aecdrop=5 in=0 out=0 aec=0
+    97.72 <<PORT DROPPED>>
+   100.76 CFG role=AP sim_echo=1 gain=3 core1_aec=1
+   100.76 BOOT: after watchdog reset
+   102.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   103.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   104.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   105.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   106.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   107.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   108.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   109.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   110.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   111.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   112.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   113.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   114.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   115.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   116.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   117.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   118.61 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+   118.72 DHCPS: client connected: MAC=28:cd:c1:15:14:7b IP=192.168.4.16
+   119.61 S tx=108 err=0 rx=57 d=57 lost=0 ring=4 under=0 over=0 micmiss=0 aecdrop=0 in=3831 out=2667 aec=6217

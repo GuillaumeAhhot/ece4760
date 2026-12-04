@@ -30,6 +30,7 @@ pico_sdk_init()
 
 add_executable(pico_phone
         pico_phone.c
+        aec.c
         dhcpserver/dhcpserver.c
         )
 
@@ -48,12 +49,11 @@ target_include_directories(pico_phone PRIVATE
 
 target_link_libraries(pico_phone
         pico_stdlib
+        pico_multicore
         pico_cyw43_arch_lwip_threadsafe_background
-        hardware_dma
         hardware_pio
+        hardware_dma
         hardware_spi
-        hardware_clocks
-        hardware_watchdog
         )
 
 pico_add_extra_outputs(pico_phone)

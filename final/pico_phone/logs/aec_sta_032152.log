@@ -1,0 +1,106 @@
+     3.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     4.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     5.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     6.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     7.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     8.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+     9.40 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    10.40 S tx=59 err=0 rx=58 d=58 lost=3 ring=3 under=0 over=0 micmiss=0 aecdrop=0 in=384 out=354 aec=6205
+    11.40 S tx=184 err=0 rx=182 d=124 lost=4 ring=3 under=0 over=0 micmiss=0 aecdrop=0 in=483 out=511 aec=6130
+    12.40 S tx=309 err=0 rx=303 d=121 lost=7 ring=2 under=0 over=0 micmiss=0 aecdrop=0 in=316 out=402 aec=6221
+    13.40 S tx=434 err=0 rx=421 d=118 lost=11 ring=0 under=1 over=0 micmiss=0 aecdrop=0 in=1144 out=1182 aec=6230
+    14.76 S tx=542 err=0 rx=495 d=74 lost=23 ring=0 under=4 over=1 micmiss=61 aecdrop=0 in=628 out=474 aec=6378
+    15.79 S tx=666 err=0 rx=530 d=35 lost=163 ring=0 under=12 over=14 micmiss=66 aecdrop=1 in=290 out=290 aec=6062
+    17.01 S tx=686 err=0 rx=540 d=10 lost=230 ring=0 under=16 over=14 micmiss=197 aecdrop=2 in=366 out=388 aec=2949
+    18.01 S tx=698 err=0 rx=541 d=1 lost=356 ring=0 under=17 over=14 micmiss=310 aecdrop=3 in=297 out=343 aec=2621
+    19.01 S tx=726 err=0 rx=543 d=2 lost=451 ring=0 under=18 over=14 micmiss=403 aecdrop=7 in=231 out=231 aec=2434
+    20.10 S tx=742 err=0 rx=543 d=0 lost=451 ring=0 under=18 over=14 micmiss=519 aecdrop=10 in=194 out=194 aec=2361
+    21.12 S tx=753 err=0 rx=543 d=0 lost=451 ring=0 under=18 over=14 micmiss=634 aecdrop=11 in=227 out=227 aec=2573
+    21.29 LINK DEAD, restarting discovery
+    21.31 link recovered
+    22.30 S tx=766 err=0 rx=544 d=1 lost=451 ring=1 under=18 over=14 micmiss=760 aecdrop=16 in=192 out=192 aec=2649
+    23.30 S tx=777 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=873 aecdrop=18 in=146 out=146 aec=2591
+    24.31 S tx=822 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=261 out=261 aec=2674
+    24.31 LINK DEAD, restarting discovery
+    25.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=155 out=163 aec=2681
+    26.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    27.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    28.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    29.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    30.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    31.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    32.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    33.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    34.31 S tx=824 err=0 rx=544 d=0 lost=451 ring=1 under=18 over=14 micmiss=949 aecdrop=22 in=0 out=0 aec=0
+    34.42 <<PORT DROPPED>>
+    37.46 CFG role=STA sim_echo=1 gain=3 core1_aec=1
+    37.46 BOOT: after watchdog reset
+    44.42 S tx=74 err=0 rx=124 d=124 lost=0 ring=2 under=0 over=0 micmiss=0 aecdrop=0 in=3988 out=8180 aec=6218
+    45.42 S tx=199 err=0 rx=249 d=125 lost=0 ring=2 under=0 over=0 micmiss=0 aecdrop=0 in=3301 out=4047 aec=6872
+    46.43 S tx=324 err=0 rx=374 d=125 lost=0 ring=2 under=0 over=0 micmiss=0 aecdrop=0 in=1377 out=1672 aec=6212
+    47.68 S tx=418 err=0 rx=453 d=79 lost=6 ring=0 under=3 over=0 micmiss=62 aecdrop=0 in=892 out=810 aec=6166
+    48.69 S tx=454 err=0 rx=479 d=26 lost=177 ring=6 under=7 over=5 micmiss=151 aecdrop=2 in=277 out=381 aec=2624
+    49.69 S tx=482 err=0 rx=493 d=14 lost=289 ring=2 under=19 over=6 micmiss=236 aecdrop=14 in=523 out=523 aec=4974
+    50.76 S tx=508 err=0 rx=496 d=3 lost=383 ring=0 under=21 over=6 micmiss=328 aecdrop=30 in=476 out=557 aec=5842
+    51.80 S tx=542 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=418 aecdrop=35 in=546 out=546 aec=2616
+    52.85 S tx=590 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=498 aecdrop=40 in=180 out=180 aec=2707
+    53.85 S tx=635 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=574 aecdrop=44 in=280 out=280 aec=2706
+    54.87 S tx=679 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=653 aecdrop=47 in=301 out=301 aec=2639
+    55.89 S tx=723 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=733 aecdrop=51 in=343 out=343 aec=2709
+    56.92 S tx=759 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=821 aecdrop=56 in=639 out=639 aec=2704
+    57.98 S tx=803 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=905 aecdrop=60 in=434 out=434 aec=2722
+    58.23 LINK DEAD, restarting discovery
+    59.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=225 out=225 aec=2775
+    60.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    61.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    62.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    63.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    64.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    65.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    66.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    67.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    68.23 S tx=813 err=0 rx=496 d=0 lost=383 ring=0 under=21 over=6 micmiss=927 aecdrop=60 in=0 out=0 aec=0
+    68.33 <<PORT DROPPED>>
+    71.37 CFG role=STA sim_echo=1 gain=3 core1_aec=1
+    71.37 BOOT: after watchdog reset
+    79.93 S tx=0 err=0 rx=0 d=0 lost=0 ring=0 under=0 over=0 micmiss=0 aecdrop=0 in=0 out=0 aec=0
+    80.93 S tx=120 err=0 rx=120 d=120 lost=0 ring=1 under=0 over=0 micmiss=0 aecdrop=0 in=3441 out=4743 aec=6212
+    81.96 S tx=170 err=0 rx=151 d=31 lost=62 ring=4 under=5 over=0 micmiss=76 aecdrop=1 in=1233 out=2270 aec=6150
+    83.39 [CYW43] STALL(0;252-252): timeout
+    83.39 [CYW43] send_ethernet failed: -2
+    83.39 S tx=205 err=1 rx=188 d=37 lost=109 ring=3 under=7 over=3 micmiss=216 aecdrop=5 in=833 out=1295 aec=6292
+    84.40 [CYW43] STALL(0;252-252): timeout
+    84.40 [CYW43] send_ethernet failed: -2
+    84.40 S tx=205 err=2 rx=188 d=0 lost=109 ring=3 under=7 over=3 micmiss=340 aecdrop=5 in=156 out=462 aec=2469
+    85.47 S tx=238 err=2 rx=201 d=13 lost=397 ring=1 under=9 over=3 micmiss=440 aecdrop=6 in=775 out=573 aec=6172
+    86.47 S tx=279 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=522 aecdrop=9 in=1632 out=1632 aec=2613
+    87.46 S tx=327 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=598 aecdrop=10 in=399 out=399 aec=2402
+    88.19 LINK DEAD, restarting discovery
+    89.19 S tx=362 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=652 aecdrop=11 in=473 out=473 aec=2401
+    90.19 S tx=362 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=652 aecdrop=11 in=0 out=0 aec=0
+    90.39 link recovered
+    91.19 S tx=425 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=686 aecdrop=13 in=443 out=443 aec=2415
+    92.20 S tx=475 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=756 aecdrop=18 in=342 out=342 aec=2396
+    93.25 S tx=530 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=826 aecdrop=24 in=315 out=315 aec=2682
+    93.39 LINK DEAD, restarting discovery
+    94.39 link recovered
+    94.40 S tx=539 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=838 aecdrop=26 in=358 out=358 aec=2684
+    95.40 S tx=614 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=882 aecdrop=32 in=599 out=599 aec=2415
+    96.44 S tx=665 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=956 aecdrop=37 in=344 out=344 aec=2417
+    97.43 LINK DEAD, restarting discovery
+    98.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=549 out=549 aec=2674
+    99.44 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   100.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   101.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   102.44 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   103.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   104.44 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   105.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   106.44 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   107.43 S tx=717 err=2 rx=201 d=0 lost=397 ring=1 under=9 over=3 micmiss=1024 aecdrop=41 in=0 out=0 aec=0
+   107.54 <<PORT DROPPED>>
+   110.58 CFG role=STA sim_echo=1 gain=3 core1_aec=1
+   110.58 BOOT: after watchdog reset
+   117.52 S tx=74 err=0 rx=113 d=113 lost=10 ring=6 under=0 over=0 micmiss=0 aecdrop=0 in=3361 out=7634 aec=6276
+   118.52 S tx=199 err=0 rx=238 d=125 lost=10 ring=6 under=0 over=0 micmiss=0 aecdrop=0 in=3917 out=6943 aec=6308
+   119.52 S tx=324 err=0 rx=359 d=121 lost=12 ring=4 under=0 over=0 micmiss=0 aecdrop=0 in=1356 out=2092 aec=6296
