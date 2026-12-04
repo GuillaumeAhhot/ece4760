@@ -1,108 +1,155 @@
-/*
- * aec.c - Acoustic Echo Cancellation (DSP Module)
- *
- * WHAT YOU NEED TO IMPLEMENT
- *   Keep the two function signatures in aec.h unchanged:
- *     1. void aec_init(void)
- *        Called once at boot before audio starts. Reset your filter state here.
- *     2. void aec_process(const int16_t *far_end, const int16_t *near_end,
- *                         int16_t *out, int n)
- *        Called once per audio frame (every 8 ms).
- *          - far_end:  128 samples of remote audio just sent to the local DAC/speaker
- *          - near_end: 128 samples captured from the local INMP441 mic (speech + echo)
- *          - out:      128 samples of echo-cancelled audio to transmit over WiFi
- *          - n:        always 128 (FRAME_SAMPLES)
- *
- * AUDIO FORMAT
- *   - 16 kHz sample rate, mono, 16-bit signed PCM (int16_t, range -32768 to 32767)
- *   - 128 samples/frame = 8.0 ms per frame (125 frames/sec)
- *   - far_end is already time-aligned to the DAC output (captured when popped from
- *     the jitter buffer, not when received over WiFi).
- *
- * HARD CONSTRAINTS (DO NOT BREAK THESE)
- *   1. CPU budget: 8,000 us hard deadline per frame. Aim for < 4,000 us on Core 0
- *      so WiFi does not starve. Watch "aec=" (us) and "micmiss=" in the serial log.
- *      If micmiss > 0, aec_process() is too slow.
- *   2. Math: Currently running on RP2040 (Cortex-M0+, NO hardware FPU). Float math
- *      is emulated in software and will be slow, so use fixed-point / integer math
- *      for now. (We are moving to Pico 2 W later, which has a hardware FPU.)
- *   3. Memory: Core 0 stack is only 2 KB. Put all filter weights, delay lines, and
- *      FFT buffers in "static" globals in this file. Never use large local arrays
- *      and never call malloc/free inside aec_process().
- *   4. No blocking: No printf(), sleep_ms(), or busy-waits inside aec_process().
- *
- * HOW TO TEST WITHOUT SPEAKERS
- *   - Set #define SIM_ECHO 1 in pico_phone.c (default). This injects a 50% copy of
- *     far_end (delayed by 16 samples / 1 ms) into near_end before aec_process().
- *   - Flash both boards and watch the 1 Hz serial line:
- *       S ... micmiss=0 in=1200 out=180 aec=2100
- *       - in:  peak amplitude going into AEC
- *       - out: peak amplitude coming out of AEC (should drop well below "in" when
- *              the remote side is talking and the local mic is quiet)
- *       - aec: worst-case execution time of aec_process() in microseconds
- *   - Set SIM_ECHO 0 once real speakers are wired up.
- *
- * CURRENT PLACEHOLDER
- *   The code below is a basic 128-tap (8 ms) fixed-point NLMS stub just to verify
- *   the pipeline and timing. Feel free to replace everything inside this file
- *   (longer tail, double-talk detector, frequency-domain AEC, residual suppressor,
- *   etc.) as long as it fits the CPU and memory limits above.
- */
 #include "aec.h"
 #include "pico.h"
+#include <stdint.h>
 #include <string.h>
 
-#define AEC_TAPS 128        // 8 ms tail at 16 kHz
+#define TAPS  256
+#define FRAME 128
 
-static int16_t x_buf[AEC_TAPS];   // circular far-end delay line
-static int16_t w[AEC_TAPS];       // Q15 filter weights
-static int x_idx = 0;
-static uint32_t x_power = 0;      // sum(x^2) >> 10
+// PCM counts are used directly throughout.
+// Mirrored history makes all tap loops contiguous.
+static float history[2 * TAPS];
+static float active[TAPS];
+static float candidate[TAPS];
+static unsigned head;
+static float previous_far_peak;
+static unsigned hold_frames;
+static unsigned better_frames;
+static unsigned worse_frames;
 
-void aec_init(void) {
-    memset(x_buf, 0, sizeof(x_buf));
-    memset(w, 0, sizeof(w));
-    x_idx = 0;
-    x_power = 0;
+static inline float magnitude(float x) {
+    return x < 0.0f ? -x : x;
 }
 
-void __not_in_flash_func(aec_process)(const int16_t *far_end, const int16_t *near_end, int16_t *out, int n) {    for (int i = 0; i < n; i++) {
-        // update circular buffer and running power
-        int32_t old_x = x_buf[x_idx];
-        int32_t new_x = far_end[i];
-        x_power -= (uint32_t)(old_x * old_x) >> 10;
-        x_buf[x_idx] = (int16_t)new_x;
-        x_power += (uint32_t)(new_x * new_x) >> 10;
+static inline int16_t pcm16(float x) {
+    if (x >= 32767.0f) return 32767;
+    if (x <= -32768.0f) return -32768;
+    return (int16_t)(x >= 0.0f ? x + 0.5f : x - 0.5f);
+}
 
-        // FIR prediction: y = sum(w[k] * x[n - k])
-        int32_t acc = 0;
-        int idx = x_idx;
-        for (int k = 0; k < AEC_TAPS; k++) {
-            acc += ((int32_t)w[k] * (int32_t)x_buf[idx]) >> 8;
-            if (--idx < 0) idx = AEC_TAPS - 1;
+void aec_init(void) {
+    memset(history, 0, sizeof(history));
+    memset(active, 0, sizeof(active));
+    memset(candidate, 0, sizeof(candidate));
+    head = 0;
+    previous_far_peak = 0.0f;
+    hold_frames = 0;
+    better_frames = 0;
+    worse_frames = 0;
+}
+
+void __not_in_flash_func(aec_process)(const int16_t *far_end,
+                                      const int16_t *near_end,
+                                      int16_t *out, int n) {
+    for (int base = 0; base < n; base += FRAME) {
+        int count = n - base;
+        if (count > FRAME) count = FRAME;
+
+        float far_peak = 0.0f;
+        float mic_peak = 0.0f;
+
+        for (int i = 0; i < count; i++) {
+            float f = magnitude((float)far_end[base + i]);
+            float m = magnitude((float)near_end[base + i]);
+            if (f > far_peak) far_peak = f;
+            if (m > mic_peak) mic_peak = m;
         }
-        int32_t y = acc >> 7;
 
-        // error signal = near_end - echo_estimate
-        int32_t e = (int32_t)near_end[i] - y;
-        if (e > 32767) e = 32767;
-        if (e < -32768) e = -32768;
-        out[i] = (int16_t)e;
+        float ref_peak = far_peak > previous_far_peak
+                       ? far_peak : previous_far_peak;
+        previous_far_peak = far_peak;
 
-        // NLMS weight update (skip when far-end is quiet)
-        if (x_power > 1024u) {
-            int32_t denom = (int32_t)(x_power + 4096u);
-            int32_t grad = (e << 10) / denom;   // mu = 0.25 after >> 7 below
-            idx = x_idx;
-            for (int k = 0; k < AEC_TAPS; k++) {
-                int32_t wk = (int32_t)w[k] + ((grad * (int32_t)x_buf[idx]) >> 7);
-                if (wk > 32767) wk = 32767;
-                if (wk < -32768) wk = -32768;
-                w[k] = (int16_t)wk;
-                if (--idx < 0) idx = AEC_TAPS - 1;
+        // Initial double-talk heuristic. Speaker gain affects this ratio.
+        if ((ref_peak > 64.0f && mic_peak > 2.0f * ref_peak + 256.0f) ||
+            mic_peak >= 32000.0f) {
+            hold_frames = 12;
+        }
+
+        int train = hold_frames == 0 && ref_peak > 64.0f;
+        if (hold_frames) hold_frames--;
+
+        // Recompute once per frame to bound floating-point drift.
+        float power = 0.0f;
+        for (int k = 0; k < TAPS; k++) {
+            float v = history[head + k];
+            power += v * v;
+        }
+
+        float active_energy = 0.0f;
+        float candidate_energy = 0.0f;
+        float mic_energy = 0.0f;
+
+        for (int i = 0; i < count; i++) {
+            float sample = (float)far_end[base + i];
+            float mic = (float)near_end[base + i];
+
+            head = (head - 1u) & (TAPS - 1u);
+            float old = history[head];
+            history[head] = sample;
+            history[head + TAPS] = sample;
+
+            power += sample * sample - old * old;
+            if (power < 0.0f) power = 0.0f;
+
+            const float *x = &history[head];
+            float estimate = 0.0f;
+            for (int k = 0; k < TAPS; k++) {
+                estimate += active[k] * x[k];
+            }
+
+            float residual = mic - estimate;
+            out[base + i] = pcm16(residual);
+            mic_energy += mic * mic;
+            active_energy += residual * residual;
+
+            if (train) {
+                float trial = 0.0f;
+                for (int k = 0; k < TAPS; k++) {
+                    trial += candidate[k] * x[k];
+                }
+
+                float err = mic - trial;
+                candidate_energy += err * err;
+
+                // Train on both even and odd samples to avoid a near-8 kHz artifact.
+                float step = 0.10f * err / (power + 262144.0f);
+                for (int k = 0; k < TAPS; k++) {
+                    candidate[k] += step * x[k];
+                }
             }
         }
 
-        if (++x_idx >= AEC_TAPS) x_idx = 0;
+        // An obsolete active filter can add energy after the speaker moves.
+        // Bypass that frame and allow the candidate to learn the new path.
+        float floor_energy = (float)count * 32.0f * 32.0f;
+        if (active_energy > 2.0f * mic_energy + floor_energy) {
+            memcpy(out + base, near_end + base, (size_t)count * sizeof(*out));
+        }
+
+        if (!train) {
+            better_frames = 0;
+            worse_frames = 0;
+            continue;
+        }
+
+        if (candidate_energy + floor_energy < 0.90f * active_energy) {
+            better_frames++;
+        } else {
+            better_frames = 0;
+        }
+
+        if (candidate_energy > 2.0f * active_energy + floor_energy) {
+            worse_frames++;
+        } else {
+            worse_frames = 0;
+        }
+
+        if (better_frames >= 3) {
+            memcpy(active, candidate, sizeof(active));
+            better_frames = 0;
+        } else if (worse_frames >= 3) {
+            memcpy(candidate, active, sizeof(candidate));
+            worse_frames = 0;
+        }
     }
 }

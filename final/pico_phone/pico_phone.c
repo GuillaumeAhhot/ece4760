@@ -21,7 +21,7 @@
 #include "aec.h"
 
 #define USB_STREAM  1        // 1 = binary stream for vis.py, 0 = 1 Hz text stats for wlog.py
-#define GAIN_SHIFT  3        // DAC playback gain = 2^GAIN_SHIFT
+#define GAIN_SHIFT  0        // DAC playback gain = 2^GAIN_SHIFT
 
 #define WIFI_SSID   "picow_audio"
 #define WIFI_PASS   "password123"
@@ -300,6 +300,7 @@ int main(void) {
     if (cyw43_arch_init()) return 1;
 
     if (is_ap) {
+        cyw43_wifi_ap_set_channel(&cyw43_state, 11);
         cyw43_arch_enable_ap_mode(WIFI_SSID, WIFI_PASS, CYW43_AUTH_WPA2_AES_PSK);
         ip4_addr_t gw, mask;
         ipaddr_aton(AP_ADDR, &gw);
