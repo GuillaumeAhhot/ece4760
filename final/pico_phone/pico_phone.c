@@ -23,7 +23,7 @@
 #define MODE_RX     2
 #define MODE_DUPLEX 3
 #define AUDIO_MODE  MODE_DUPLEX
-#define USE_MIC     0    // 1 = real mic samples, 0 = test pattern (receiver verifies it, no mic needed)
+#define USE_MIC     1    // 1 = real mic samples, 0 = test pattern (receiver verifies it, no mic needed)
 #define USE_DAC     1    // 1 = run the DAC (nothing needs to be plugged in)
 #define CFG_LED     0    // 1 = blink LED via cyw43_arch_gpio_put every 500 ms
 #define CFG_PM      2    // 0 = driver default, 1 = performance, 2 = no powersave
@@ -58,6 +58,7 @@
 #define FS_HZ         16000
 #define SKIP_FRAMES   50             // ~400 ms, covers mic startup zeros
 #define RING_FRAMES   16
+#define RING_CAP      8              // cap playback latency at ~64 ms
 #define RXQ           8              // callback -> main loop queue depth
 #define PREFILL       4              // jitter buffer depth before playback starts (32 ms)
 #define PERIOD_US     8000
@@ -79,6 +80,14 @@ typedef struct __attribute__((packed)) {
 // known test pattern: depends only on the frame number and sample index
 static inline int16_t pat(uint16_t seq, int i) {
     return (int16_t)((((int)(((uint32_t)seq * 131u + (uint32_t)i * 7u) & 0xFF)) - 128) * 8);
+}
+
+// ---------------- AEC hook (partner drops DSP here) ----------------
+static int16_t last_far[FRAME_SAMPLES];
+
+static void aec_process(const int16_t *far_end, const int16_t *near_end, int16_t *out, int n) {
+    (void)far_end;
+    memcpy(out, near_end, (size_t)n * sizeof(int16_t));
 }
 
 // ---------------- shared state ----------------
@@ -173,7 +182,7 @@ static int dch[2];
 
 // producer (main loop): s == NULL pushes a silent frame
 static void ring_push_frame(const int16_t *s) {
-    if (ring_wr - ring_rd >= RING_FRAMES) { overruns++; return; }
+    if (ring_wr - ring_rd >= RING_CAP) { overruns++; return; }
     uint16_t *dst = ring[ring_wr % RING_FRAMES];
     for (int i = 0; i < FRAME_SAMPLES; i++) {
         if (s) {
@@ -366,7 +375,8 @@ int main(void) {
     uint32_t fake_next = time_us_32(), fake_n = 0;    // 8 ms timer frames when USE_MIC 0
     uint32_t tx_ok = 0, tx_err = 0, last_rx = 0, dead_events = 0, dead_since = 0;
     uint32_t seen = 0, mic_missed = 0;
-    uint32_t send_max = 0, slow_sends = 0, led_max = 0, loop_max = 0;
+    uint32_t send_max = 0, slow_sends = 0, led_max = 0, loop_max = 0, aec_max = 0;
+    int32_t mpeak = 0, rpeak = 0;
     int last_err = 0;
     int8_t my_rssi = 0;
     bool dead = false, led = false;
@@ -429,6 +439,12 @@ int main(void) {
 #if DO_RX
         while (rxq_rd != rxq_wr) {
             uint32_t slot = rxq_rd % RXQ;
+            for (int i = 0; i < FRAME_SAMPLES; i++) {
+                int32_t a = rxq[slot][i];
+                if (a < 0) a = -a;
+                if (a > rpeak) rpeak = a;
+            }
+            memcpy(last_far, rxq[slot], sizeof(last_far));
 #if !USE_MIC
             for (int i = 0; i < FRAME_SAMPLES; i++) {
                 if (rxq[slot][i] != pat(rxq_seq[slot], i)) { bad_frames++; break; }
@@ -474,13 +490,21 @@ int main(void) {
             hdr_t h = { .seq = (uint16_t)fn, .tx_us = now_us };
             memcpy(pkt, &h, sizeof(h));
             int16_t *s = (int16_t *)(pkt + sizeof(h));
-            for (int i = 0; i < FRAME_SAMPLES; i++) {
-                if (b) {
+            if (b) {
+                int16_t near[FRAME_SAMPLES];
+                for (int i = 0; i < FRAME_SAMPLES; i++) {
                     int32_t s24 = ((int32_t)((uint32_t)b[i] << 1)) >> 8;
-                    s[i] = (int16_t)(s24 >> 8);
-                } else {
-                    s[i] = pat(h.seq, i);
+                    int16_t v = (int16_t)(s24 >> 8);
+                    near[i] = v;
+                    int32_t a = v < 0 ? -v : v;
+                    if (a > mpeak) mpeak = a;
                 }
+                uint32_t ta = time_us_32();
+                aec_process(last_far, near, s, FRAME_SAMPLES);
+                uint32_t da = time_us_32() - ta;
+                if (da > aec_max) aec_max = da;
+            } else {
+                for (int i = 0; i < FRAME_SAMPLES; i++) s[i] = pat(h.seq, i);
             }
             ip_addr_t dst; ip_addr_set_ip4_u32(&dst, peer_ip);
             uint32_t t0 = time_us_32();               // includes waiting for the driver lock
@@ -518,7 +542,7 @@ int main(void) {
             uint32_t t0 = time_us_32();
             printf("S t=%lu tx=%lu err=%lu lasterr=%d rx=%lu d=%lu lost=%lu reord=%lu resync=%lu bad=%lu "
                    "jit=%.2f maxgap=%.1f smax=%.1f slow=%lu ledmax=%.1f loopmax=%.1f pr=%.1f rssi=%d "
-                   "ring=%lu under=%lu over=%lu qdrop=%lu micmiss=%lu dead=%lu\n",
+                   "ring=%lu under=%lu over=%lu qdrop=%lu micmiss=%lu dead=%lu mpeak=%ld rpeak=%ld aec=%lu\n",
                    (unsigned long)to_ms_since_boot(get_absolute_time()),
                    (unsigned long)tx_ok, (unsigned long)tx_err, last_err,
                    (unsigned long)rc2, (unsigned long)(rc2 - last_rx),
@@ -529,10 +553,12 @@ int main(void) {
                    print_us / 1000.0f, (int)my_rssi,
                    (unsigned long)(ring_wr - ring_rd), (unsigned long)underruns,
                    (unsigned long)overruns, (unsigned long)rxq_drop,
-                   (unsigned long)mic_missed, (unsigned long)dead_events);
+                   (unsigned long)mic_missed, (unsigned long)dead_events,
+                   (long)mpeak, (long)rpeak, (unsigned long)aec_max);
             print_us = time_us_32() - t0;             // how long this printf blocked
             last_rx = rc2;
-            send_max = 0; led_max = 0; loop_max = 0;
+            send_max = 0; led_max = 0; loop_max = 0; aec_max = 0;
+            mpeak = 0; rpeak = 0;
         }
 
 #if CFG_LED
