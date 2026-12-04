@@ -20,7 +20,6 @@
 #include "i2s_in.pio.h"
 #include "aec.h"
 
-#define SIM_ECHO    1        // 1 = synthetic echo for testing without speakers, 0 = real mic only
 #define USB_STREAM  1        // 1 = binary stream for vis.py, 0 = 1 Hz text stats for wlog.py
 #define GAIN_SHIFT  3        // DAC playback gain = 2^GAIN_SHIFT
 
@@ -296,8 +295,8 @@ int main(void) {
     sleep_ms(3000);
 
     is_ap = gpio_get(PIN_ROLE);
-    printf("CFG role=%s sim_echo=%d gain=%d usb_stream=%d\n",
-           is_ap ? "AP" : "STA", SIM_ECHO, GAIN_SHIFT, USB_STREAM);
+    printf("CFG role=%s gain=%d usb_stream=%d\n",
+           is_ap ? "AP" : "STA", GAIN_SHIFT, USB_STREAM);
     if (cyw43_arch_init()) return 1;
 
     if (is_ap) {
@@ -328,10 +327,6 @@ int main(void) {
 #if !USB_STREAM
     uint32_t last_print = time_us_32(), aec_max = 0;
     int32_t in_peak = 0, out_peak = 0;
-#endif
-#if SIM_ECHO
-    int16_t echo_dly[16] = {0};
-    int echo_idx = 0;
 #endif
 
     while (true) {
@@ -388,14 +383,6 @@ int main(void) {
                     for (int i = 0; i < FRAME_SAMPLES; i++) {
                         int32_t s24 = ((int32_t)((uint32_t)b[i] << 1)) >> 8;
                         int32_t v = s24 >> 8;
-#if SIM_ECHO
-                        int16_t delayed = echo_dly[echo_idx];
-                        echo_dly[echo_idx] = aec_job.far_ref[i];
-                        if (++echo_idx >= 16) echo_idx = 0;
-                        v += delayed >> 1;
-                        if (v > 32767) v = 32767;
-                        if (v < -32768) v = -32768;
-#endif
                         aec_job.near[i] = (int16_t)v;
 #if !USB_STREAM
                         int32_t a = v < 0 ? -v : v;
