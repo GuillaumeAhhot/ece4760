@@ -1,6 +1,10 @@
-/**
- * 1-bit-per-pixel VGA driver
+/*
+ * 1-bit VGA driver
  * Adapted from Hunter Adams / Bruce Land's vga16_graphics_v3
+ *
+ * Three PIO state machines generate sync and pixel output.
+ * Four chained DMA channels stream pixels, update buffer pointers,
+ * and signal the drawing thread.
  */
 
 #include <stdint.h>
@@ -16,25 +20,25 @@
 #include "vga1_graphics.h"
 #include "font_ascii_characters.h"
 
-#define H_ACTIVE   655              // active + front porch - 1
-#define V_ACTIVE   479              // active lines - 1
-#define RGB_ACTIVE 639              // pixels per line - 1
+#define H_ACTIVE   655              // hsync loop count; gives an 800-clock line
+#define V_ACTIVE   479              // 480 active lines
+#define RGB_ACTIVE 639              // 640 pixels per line
 
-#define VGA_BUFFER_COUNT 38400      // 640 * 480 / 8
+#define VGA_BUFFER_COUNT 38400      // 640 * 480 / 8 bytes
 
 unsigned char vga_buffer_0[VGA_BUFFER_COUNT] ;
 unsigned char vga_buffer_1[VGA_BUFFER_COUNT] ;
 
 char *current_draw_buffer ;
 
-// Tables the DMA ring cycles through to swap buffers every frame.
+// Four-entry tables wrap on a 16-byte boundary.
 char *draw_buffer[4]            __attribute__ ((aligned (16))) ;
 char *pointer_display_buffer[4] __attribute__ ((aligned (16))) ;
 int   start_flag_array[4]       __attribute__ ((aligned (16))) ;
 
 int start_flag = 0 ;
 
-// Load the PIO programs and start the DMA ring that streams frames.
+// Configure the PIO state machines and start the pixel DMA chain.
 void initVGA()
 {
   PIO pio = pio0 ;
@@ -56,7 +60,7 @@ void initVGA()
 
   current_draw_buffer = (char *)vga_buffer_0 ;
 
-  // Display one buffer while drawing the other.
+  // Each table entry pairs a display buffer with the other draw buffer.
   draw_buffer[0] = (char *)vga_buffer_1 ;
   draw_buffer[1] = (char *)vga_buffer_0 ;
   draw_buffer[2] = (char *)vga_buffer_1 ;
@@ -75,7 +79,7 @@ void initVGA()
   int set_draw_chan  = dma_claim_unused_channel(true) ;
   int set_start_chan = dma_claim_unused_channel(true) ;
 
-  // Pixel bytes to the RGB state machine, paced by its FIFO.
+  // Send framebuffer bytes to the pixel FIFO as space becomes available.
   dma_channel_config c0 = dma_channel_get_default_config(rgb_data_chan) ;
   channel_config_set_transfer_data_size(&c0, DMA_SIZE_8) ;
   channel_config_set_read_increment(&c0, true) ;
@@ -86,7 +90,7 @@ void initVGA()
   dma_channel_configure(rgb_data_chan, &c0, &pio->txf[rgb_sm],
                         vga_buffer_0, VGA_BUFFER_COUNT, false) ;
 
-  // Point the data channel at the next display buffer.
+  // After the transfer, load the next display-buffer address.
   dma_channel_config c1 = dma_channel_get_default_config(set_disp_chan) ;
   channel_config_set_transfer_data_size(&c1, DMA_SIZE_32) ;
   channel_config_set_read_increment(&c1, true) ;
@@ -98,7 +102,7 @@ void initVGA()
                         &dma_hw->ch[rgb_data_chan].read_addr,
                         pointer_display_buffer, 1, false) ;
 
-  // Update current_draw_buffer.
+  // Select the buffer the CPU will draw into.
   c1 = dma_channel_get_default_config(set_draw_chan) ;
   channel_config_set_transfer_data_size(&c1, DMA_SIZE_32) ;
   channel_config_set_read_increment(&c1, true) ;
@@ -109,7 +113,7 @@ void initVGA()
   dma_channel_configure(set_draw_chan, &c1, &current_draw_buffer,
                         draw_buffer, 1, false) ;
 
-  // Raise start_flag for the drawing thread, then restart the data channel.
+  // Signal the drawing thread, then restart pixel DMA.
   c1 = dma_channel_get_default_config(set_start_chan) ;
   channel_config_set_transfer_data_size(&c1, DMA_SIZE_32) ;
   channel_config_set_read_increment(&c1, true) ;
@@ -123,11 +127,12 @@ void initVGA()
   pio_sm_put_blocking(pio, hsync_sm, H_ACTIVE) ;
   pio_sm_put_blocking(pio, vsync_sm, V_ACTIVE) ;
 
+  // Start all three state machines together, then begin feeding pixels.
   pio_enable_sm_mask_in_sync(pio, (1u << hsync_sm) | (1u << vsync_sm) | (1u << rgb_sm)) ;
   dma_start_channel_mask(1u << rgb_data_chan) ;
 }
 
-// Returns 1 once per buffer swap, then clears the flag.
+// Return and clear the pending draw signal.
 int draw_start_signal(void)
 {
   if (start_flag == 1) {
@@ -137,13 +142,14 @@ int draw_start_signal(void)
   return 0 ;
 }
 
-// Fill everything from row `top` down.
+// Fill the draw buffer from row top to the bottom.
 void clearLowFrame(short top, short c)
 {
   memset(current_draw_buffer + VGA_ROW_BYTES * top, c ? 0xFF : 0x00,
          VGA_BUFFER_COUNT - VGA_ROW_BYTES * top) ;
 }
 
+// Set or clear one pixel, ignoring coordinates outside the screen.
 void drawPixel(short x, short y, char color)
 {
   if (x < 0 || x > 639 || y < 0 || y > 479) return ;
@@ -154,7 +160,7 @@ void drawPixel(short x, short y, char color)
   else       *p &= ~(1 << (x & 7)) ;
 }
 
-// Horizontal line of w pixels starting at x.
+// Draw a horizontal line, clipped to the screen.
 void drawHLine(int x, int y, int w, char color)
 {
   if (y < 0 || y > 479 || w < 1) return ;
@@ -169,6 +175,7 @@ void drawHLine(int x, int y, int w, char color)
   uint8_t m0 = (uint8_t)(0xFF << (x & 7)) ;
   uint8_t m1 = (uint8_t)(0xFF >> (7 - (x1 & 7))) ;
 
+  // Keep only the shared bits if both ends fall in the same byte.
   if (b0 == b1) m0 &= m1 ;
 
   if (color) {
@@ -186,7 +193,7 @@ void drawHLine(int x, int y, int w, char color)
   }
 }
 
-// Font rows store the leftmost pixel in bit 7; the framebuffer uses bit 0.
+// Reverse font bits to match the framebuffer's left-to-right bit order.
 static inline uint8_t rev8(uint8_t b)
 {
   b = (uint8_t)((b >> 4) | (b << 4)) ;
@@ -195,7 +202,8 @@ static inline uint8_t rev8(uint8_t b)
   return b ;
 }
 
-// 6x7 ASCII text. Only lit pixels are drawn; colors are ignored.
+// OR 6x7 glyphs into the buffer and return the number drawn.
+// Color arguments are unused; existing background pixels remain.
 int drawTextAscii(short x, short y, char *str, char color, char bgcolor)
 {
   if (x < 0 || y < 0 || y > 470) return 0 ;

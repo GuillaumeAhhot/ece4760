@@ -2,15 +2,13 @@
  * Birdsong Synthesizer - RP2350
  * ECE 4760, Week 3
  *
- * Slide pot sets the frequency of a DDS tone played out an MCP4822 DAC.
- * A 3x4 keypad adds mute (0), record (*), per-key playback (1-9), and
- * compose mode (#).
+ * The slide pot controls a DDS tone sent to an MCP4822 DAC.
+ * The keypad controls mute, recording, playback, and compose mode.
  *
- * Four execution contexts:
- *   alarm_irq              50 kHz   generates audio samples
- *   protothread_playback    1 kHz   steps through a recording, 10x record rate
- *   protothread_sequencer  100 Hz   reads pot, records, dispatches key events
- *   protothread_keypad     ~33 Hz   scans and debounces the keypad
+ * Audio ISR: 50 kHz
+ * Playback thread: 1 kHz
+ * Sequencer thread: 100 Hz
+ * Keypad thread: about 33 Hz
  */
 
 #include <math.h>
@@ -28,7 +26,7 @@
 
 #include "pt_cornell_rp2040_v1_4.h"
 
-// ================= Pin assignments =================
+// Pin assignments
 #define LED_PIN  25
 #define ADC_PIN  26
 #define ADC_MUX  0
@@ -47,10 +45,10 @@
 #define ALARM_NUM 0
 #define ALARM_IRQ timer_hardware_alarm_get_irq_num(timer_hw, ALARM_NUM)
 
-// ================= Synthesis: DDS, envelope, DAC =================
-#define two32 4294967296.0 // 2^32
+// DDS and DAC settings
+#define two32 4294967296.0 // 2^32 phase accumulator range
 #define Fs    50000
-#define DELAY 20 // 1/Fs, in microseconds
+#define DELAY 20 // microseconds between samples
 
 #define sine_table_size 256
 volatile int sin_table[sine_table_size];
@@ -59,8 +57,7 @@ volatile unsigned int phase_accum_main;
 volatile unsigned int phase_incr_main = 0;
 volatile unsigned int desired_frequency = 800;
 
-// amplitude walks toward amplitude_target one step per sample, which
-// ramps the envelope instead of stepping it and avoids an audible click
+// The ISR moves amplitude toward this target to avoid mute clicks.
 #define MAX_AMPLITUDE    2048
 #define MUTE_AMPLITUDE   0
 #define AMPLITUDE_OFFSET 11
@@ -74,6 +71,7 @@ uint16_t DAC_data;
 #define DAC_config_chan_A 0b0011000000000000
 #define DAC_config_chan_B 0b1011000000000000
 
+// Choose the envelope target after a mute toggle.
 static void update_amplitude_target(void){
     if (mute){
         amplitude_target = MUTE_AMPLITUDE;
@@ -83,6 +81,7 @@ static void update_amplitude_target(void){
     }
 }
 
+// Generate one DAC sample and schedule the next timer alarm.
 static void alarm_irq(void) {
     gpio_put(ISR_GPIO, 1);
 
@@ -91,6 +90,7 @@ static void alarm_irq(void) {
 
     phase_accum_main += phase_incr_main;
 
+    // Approach the target without overshooting it.
     if (amplitude < amplitude_target){
         amplitude += AMPLITUDE_STEP;
         if (amplitude > amplitude_target){
@@ -104,13 +104,14 @@ static void alarm_irq(void) {
         }
     }
 
+    // Use the top phase bits to index the table and center the DAC output.
     DAC_data = (DAC_config_chan_B | (((sin_table[phase_accum_main >> 24]*amplitude >> AMPLITUDE_OFFSET) + 2048) & 0x0fff));
     spi_write16_blocking(SPI_PORT, &DAC_data, 1);
 
     gpio_put(ISR_GPIO, 0);
 }
 
-// ================= Keypad scanning and debounce =================
+// Keypad scan patterns for the 12 keys and four rows
 unsigned int keycodes[NUMKEYS] = {      0x57, 0x6E, 0x5E, 0x3E, 0x6D,
                                         0x5D, 0x3D, 0x6B, 0x5B, 0x3B,
                                         0x67, 0x37} ;
@@ -122,11 +123,11 @@ unsigned int button = 0x70 ;
 #define CONFIRM_YES_STATE 2
 #define MAYBE_NOT_STATE   3
 
-// the keypad thread's only outputs: key_held is the key currently down,
-// key_event fires once when a press-release completes
+// key_held tracks a confirmed press; key_event is set on release.
 volatile int key_event = -1;
 volatile int key_held = -1;
 
+// Confirm a press or release only after two matching scans.
 static void debounce_keypad(int key_val,
                             int *state,
                             int *prev_val,
@@ -169,6 +170,7 @@ static void debounce_keypad(int key_val,
     }
 }
 
+// Scan the keypad, debounce the result, and report completed presses.
 static PT_THREAD (protothread_keypad(struct pt *pt))
 {
     PT_BEGIN(pt) ;
@@ -183,7 +185,7 @@ static PT_THREAD (protothread_keypad(struct pt *pt))
 
     while(1) {
 
-        // drive one row low at a time, read the column pins
+        // Drive each row low in turn and check the column inputs.
         for (i=0; i<KEYROWS; i++) {
             gpio_put_masked((0xF << BASE_KEYPAD_PIN),
                             (scancodes[i] << BASE_KEYPAD_PIN)) ;
@@ -192,7 +194,7 @@ static PT_THREAD (protothread_keypad(struct pt *pt))
             if ((~keypad) & button) break ;
         }
 
-        // resolve scancode to key index, -1 for no press or invalid
+        // Treat an unknown scan pattern as no key.
         if ((~keypad) & button) {
             for (i=0; i<NUMKEYS; i++) {
                 if (keypad == keycodes[i]) break ;
@@ -204,6 +206,7 @@ static PT_THREAD (protothread_keypad(struct pt *pt))
         debounce_keypad(i, &state, &prev_val, &confirmed_press_val, &was_released, &key_held_local);
         key_held = key_held_local;
 
+        // Send one event after the key has been released.
         if (was_released){
             key_event = confirmed_press_val;
             was_released = false;
@@ -215,9 +218,7 @@ static PT_THREAD (protothread_keypad(struct pt *pt))
     PT_END(pt) ;
 }
 
-// ================= Record and playback =================
-// frequencies are stored at the 100 Hz sequencer rate and read back at
-// 1 kHz, which is where the 10x playback speed comes from
+// Record at 100 Hz; playback at 1 kHz makes recordings 10 times faster.
 #define MAX_RECORDING_LEN 6000
 uint16_t recordings[9][MAX_RECORDING_LEN];
 int recording_length[9] = {0};
@@ -230,9 +231,7 @@ volatile int playback_target = -1;
 volatile int playback_index = 0;
 volatile bool playback_mode = false;
 
-// ================= Compose mode =================
-// compose_order holds the key sequence; playback walks it one recording
-// at a time, reusing the single-key playback machinery
+// Compose mode stores key numbers, not copies of their recordings.
 #define MAX_COMPOSE_LEN 100
 int compose_order[MAX_COMPOSE_LEN] = {0};
 volatile int compose_array_length = 0;
@@ -240,20 +239,21 @@ volatile int compose_seq_index = 0;
 volatile bool compose_mode_record = false;
 volatile bool compose_mode_playback = false;
 
+// Dispatch released keys: 0 mutes, * records, # composes, 1-9 play.
 static void handle_key_event(int key){
     if (key == 0){
         mute = !mute;
         update_amplitude_target();
     }
     else if (key == 10){
-        // record mode is locked out while building a sequence
+        // Ignore record toggles while building a composition.
         if (!compose_mode_record){
             record_mode = !record_mode;
         }
     }
     else if (key == 11){
         if (compose_mode_record){
-            // second press: play the sequence just built
+            // A second # starts playback if the sequence is not empty.
             if (compose_array_length > 0){
                 compose_mode_record = false;
                 compose_mode_playback = true;
@@ -264,7 +264,7 @@ static void handle_key_event(int key){
             }
         }
         else{
-            // start building a new sequence
+            // Start a new sequence.
             compose_array_length = 0;
             compose_seq_index = 0;
             compose_mode_record = true;
@@ -277,7 +277,7 @@ static void handle_key_event(int key){
                 compose_order[compose_array_length] = key;
                 compose_array_length++;
             }
-            // play the key as it is added, so the user hears what they picked
+            // Preview the recording as its key is added.
             if (recording_length[key-1] > 0){
                 playback_target = key;
                 playback_index = 0;
@@ -292,7 +292,7 @@ static void handle_key_event(int key){
     }
 }
 
-// ================= Playback thread =================
+// Feed recorded frequencies to the DDS at 1 kHz.
 static PT_THREAD (protothread_playback(struct pt *pt))
 {
     PT_BEGIN(pt);
@@ -305,7 +305,7 @@ static PT_THREAD (protothread_playback(struct pt *pt))
             playback_index++;
 
             if (playback_index >= recording_length[playback_target-1]){
-                // during a sequence, roll straight into the next recording
+                // Continue with the next key in a composition.
                 if (compose_mode_playback){
                     compose_seq_index++;
                     if (compose_seq_index < compose_array_length){
@@ -327,7 +327,7 @@ static PT_THREAD (protothread_playback(struct pt *pt))
     PT_END(pt);
 }
 
-// ================= Sequencer thread =================
+// Read the pot, consume key events, and sample recordings at 100 Hz.
 static PT_THREAD (protothread_sequencer(struct pt *pt))
 {
     PT_BEGIN(pt);
@@ -337,7 +337,7 @@ static PT_THREAD (protothread_sequencer(struct pt *pt))
     while(1) {
         gpio_put(LED_PIN, !gpio_get(LED_PIN));
 
-        // the pot drives the tone unless a recording is playing
+        // Playback controls pitch until the recording ends.
         adc_val = adc_read();
         if (!playback_mode){
             desired_frequency = (unsigned int)((10000.0 / 4095.0) * adc_val);
@@ -349,7 +349,7 @@ static PT_THREAD (protothread_sequencer(struct pt *pt))
             key_event = -1;
         }
 
-        // record while a key is held, close out the recording on release
+        // Holding a numbered key records its current frequency.
         if (record_mode && key_held >= 1 && key_held <= 9){
             if (recording_target != key_held){
                 recording_target = key_held;
@@ -361,6 +361,7 @@ static PT_THREAD (protothread_sequencer(struct pt *pt))
             }
         }
         else if (recording_target != -1){
+            // Release saves the length and ends record mode.
             recording_length[recording_target-1] = recording_index;
             recording_target = -1;
             record_mode = false;
@@ -371,7 +372,7 @@ static PT_THREAD (protothread_sequencer(struct pt *pt))
     PT_END(pt);
 }
 
-// ================= main =================
+// Configure the peripherals, start the audio alarm, and run the threads.
 int main(){
 
     set_sys_clock_khz(150000, true) ;
@@ -399,12 +400,12 @@ int main(){
     gpio_set_function(PIN_MOSI, GPIO_FUNC_SPI);
     gpio_set_function(PIN_CS, GPIO_FUNC_SPI);
 
-    // build sine lookup table, scaled to +/- 2047
+    // Scale the sine table to fit the DAC output calculation.
     for (int ii = 0; ii < sine_table_size; ii++){
         sin_table[ii] = (int)(2047 * sin((float)ii * 6.283 / (float)sine_table_size));
     }
 
-    // rows 9-12 drive, columns 13-15 read with internal pullups
+    // Rows 9-12 drive; columns 13-15 use pull-ups.
     gpio_init_mask((0x7F << BASE_KEYPAD_PIN)) ;
     gpio_set_dir((BASE_KEYPAD_PIN+4), GPIO_IN);
     gpio_set_dir((BASE_KEYPAD_PIN+5), GPIO_IN);
@@ -415,6 +416,7 @@ int main(){
     gpio_pull_up((BASE_KEYPAD_PIN+5)) ;
     gpio_pull_up((BASE_KEYPAD_PIN+6)) ;
 
+    // The alarm IRQ takes the first sample after DELAY microseconds.
     hw_set_bits(&timer_hw->inte, 1u << ALARM_NUM);
     irq_set_exclusive_handler(ALARM_IRQ, alarm_irq);
     irq_set_enabled(ALARM_IRQ, true);

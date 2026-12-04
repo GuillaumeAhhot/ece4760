@@ -1,35 +1,36 @@
 ;
-; 1-bit-per-pixel RGB output for the VGA driver
+; 1-bit VGA pixel output
 ; Adapted from Hunter Adams (vha3@cornell.edu) / Bruce Land
 ;
-; Runs at 150 MHz (300 MHz sys clock / 2): 6 cycles per pixel = 25 MHz.
-; Autopull refills the OSR every 8 bits, so each DMA byte is 8 pixels,
-; least significant bit first (bit 0 = leftmost pixel).
-; y holds (pixels per line - 1) and is loaded from C before the SM starts.
+; At a 400 MHz system clock, the state machine runs at 200 MHz.
+; Eight cycles per pixel gives a 25 MHz pixel clock.
+; Each DMA byte supplies eight pixels, least significant bit first.
+; C loads y with the pixel count minus one before starting the SM.
 
 .program rgb1
 
 .wrap_target
-    set pins, 0             ; blank during sync and porches
-    mov x, y                ; pixel counter for this line
+    set pins, 0             ; blank all four color outputs
+    mov x, y                ; reload the line's pixel count
     wait 1 irq 1 [4]        ; wait for an active line
 colorout:
-    out pins, 1 [6]         ; one pixel: 7 cycles
-    jmp x-- colorout        ; +1 cycle = 8 cycles per pixel
+    out pins, 1 [6]         ; output one pixel for seven cycles
+    jmp x-- colorout        ; eighth cycle; repeat for the next pixel
 .wrap
 
 % c-sdk {
+// Configure pixel output and load the line count while the SM is stopped.
 static inline void rgb1_program_init(PIO pio, uint sm, uint offset, uint pin, uint count) {
     pio_sm_config c = rgb1_program_get_default_config(offset);
 
-    // SET drives all four color pins (to blank them); OUT drives one.
+    // SET blanks GPIO 18-21; OUT sends pixels on GPIO 21 (red).
     sm_config_set_set_pins(&c, pin, 4);
-    sm_config_set_out_pins(&c, pin + 3, 1);      // GPIO 19, green high bit
+    sm_config_set_out_pins(&c, pin + 3, 1);
 
-    // Shift right (LSB first), autopull every 8 bits.
+    // Shift out bit 0 first and pull another byte after eight bits.
     sm_config_set_out_shift(&c, true, true, 8);
 
-    sm_config_set_clkdiv(&c, 2);                 // 150 MHz at 300 MHz sys clock
+    sm_config_set_clkdiv(&c, 2);                 // 200 MHz at a 400 MHz system clock
     sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
 
     for (uint i = 0; i < 4; i++)
@@ -38,8 +39,7 @@ static inline void rgb1_program_init(PIO pio, uint sm, uint offset, uint pin, ui
 
     pio_sm_init(pio, sm, offset, &c);
 
-    // Load the pixel count into y while the SM is stopped. Pulling it inside
-    // the program with autopull on could let autopull grab the count first.
+    // Load the count into y before autopull starts consuming pixel data.
     pio_sm_put_blocking(pio, sm, count);
     pio_sm_exec(pio, sm, pio_encode_pull(false, true));
     pio_sm_exec(pio, sm, pio_encode_mov(pio_y, pio_osr));

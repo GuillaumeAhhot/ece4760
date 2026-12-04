@@ -1,10 +1,11 @@
-/**
- * 1-bit-per-pixel 640x480 VGA driver (double buffered, 60 fps)
+/*
+ * Double-buffered 1-bit VGA driver, 640x480 at about 60 Hz
  * Adapted from Hunter Adams / Bruce Land's vga16_graphics_v3
  *
- * Rows are 80 bytes; bit 0 of each byte is the leftmost of its 8 pixels.
- * The pixel bit drives GPIO 19 (green high bit), so the display is
- * green on black. Any nonzero color draws a lit pixel.
+ * Each row holds 80 bytes; bit 0 is the leftmost pixel in each byte.
+ * Pixels drive GPIO 21, giving red on black.
+ * Pixel and line drawing treat nonzero colors as lit.
+ * Text drawing sets glyph pixels and ignores both color arguments.
  */
 
 #ifndef VGA1_GRAPHICS_H
@@ -12,7 +13,7 @@
 
 enum vga_pins {HSYNC=16, VSYNC, LO_GRN, HI_GRN, BLUE_PIN, RED_PIN} ;
 
-// Kept so existing code compiles; only zero vs nonzero matters.
+// Retain the original color names for compatibility.
 enum colors {BLACK, DARK_GREEN, MED_GREEN, GREEN,
              DARK_BLUE, BLUE, LIGHT_BLUE, CYAN,
              RED, DARK_ORANGE, ORANGE, YELLOW,
@@ -20,6 +21,7 @@ enum colors {BLACK, DARK_GREEN, MED_GREEN, GREEN,
 
 #define VGA_ROW_BYTES 80
 
+// DMA updates this pointer when selecting the next draw buffer.
 extern char *current_draw_buffer ;
 
 void initVGA(void) ;

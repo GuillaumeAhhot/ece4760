@@ -59,7 +59,8 @@ print("driver/link messages:", dict(counts) or "none")
 print("stall events at uptime (s):", [round(x) for x in stall_events] or "none")
 def col(k): return [s[k] for s in S if k in s]
 for k, name in (("smax", "worst udp_sendto ms"), ("loopmax", "worst loop gap ms"),
-                ("ledmax", "worst LED call ms"), ("maxgap", "worst rx gap ms")):
+                ("ledmax", "worst LED call ms"), ("maxgap", "worst rx gap ms"),
+                ("pr", "worst printf ms")):
     v = col(k)
     if v: print(f"{name}: max {max(v):.1f}, median {statistics.median(v):.1f}")
 for k in ("rssi", "prssi"):
