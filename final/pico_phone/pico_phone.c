@@ -12,67 +12,57 @@
 #include "hardware/clocks.h"
 #include "hardware/irq.h"
 #include "hardware/sync.h"
-#include "hardware/watchdog.h"
 #include "lwip/netif.h"
 #include "lwip/udp.h"
 #include "lwip/pbuf.h"
+#include "tusb.h"
 #include "dhcpserver.h"
 #include "i2s_in.pio.h"
 #include "aec.h"
 
-#define SIM_ECHO    1        // 1 = inject synthetic echo to test AEC without speakers, 0 = real mic only
+#define SIM_ECHO    1        // 1 = synthetic echo for testing without speakers, 0 = real mic only
+#define USB_STREAM  1        // 1 = binary stream for vis.py, 0 = 1 Hz text stats for wlog.py
 #define GAIN_SHIFT  3        // DAC playback gain = 2^GAIN_SHIFT
 
-#define WIFI_SSID "picow_audio"
-#define WIFI_PASS "password123"
-#define AP_ADDR   "192.168.4.1"
-#define MAX_TRIES 5
-#define UDP_PORT  5004
-#define PIN_ROLE  22         // jumper to 3V3 = access point
+#define WIFI_SSID   "picow_audio"
+#define WIFI_PASS   "password123"
+#define AP_ADDR     "192.168.4.1"
+#define UDP_PORT    5004
+#define PIN_ROLE    22       // jumper to 3V3 = access point
 
-#define PIN_WS         10
-#define PIN_SCK        11    // must be PIN_WS + 1
-#define PIN_SD         12
-#define PIN_DAC_CS     17
-#define PIN_DAC_SCK    18
-#define PIN_DAC_TX     19
-#define SPI_PORT       spi0
-#define PIN_FRAME_TICK 3
+#define PIN_WS      10
+#define PIN_SCK     11       // must be PIN_WS + 1
+#define PIN_SD      12
+#define PIN_DAC_CS  17
+#define PIN_DAC_SCK 18
+#define PIN_DAC_TX  19
+#define SPI_PORT    spi0
 
 #define FRAME_SAMPLES 128
 #define FS_HZ         16000
 #define SKIP_FRAMES   50     // ~400 ms, covers mic startup zeros
-#define RING_FRAMES   16
-#define RING_CAP      8      // cap playback latency at ~64 ms
-#define RXQ           8      // callback -> main loop queue depth
-#define PREFILL       4      // jitter buffer depth before playback starts (32 ms)
+#define RING_FRAMES   8      // jitter buffer depth (~64 ms max latency)
+#define PREFILL       4      // frames buffered before playback starts (32 ms)
+#define RXQ           8      // recv_cb -> main loop queue depth
 
 #define DAC_CFG_A   0x3000
 #define DAC_MID     (DAC_CFG_A | 2048)
+#define LINK_TIMEOUT_US 3000000
 
-#define LINK_TIMEOUT_US  3000000
-#define REBOOT_AFTER_US  10000000
-#define WDT_MS           8000
-
-typedef struct __attribute__((packed)) {
-    uint16_t seq;
-    uint32_t tx_us;
-} hdr_t;
-#define PKT_BYTES (sizeof(hdr_t) + FRAME_SAMPLES * 2)   // 262
+#define PKT_BYTES   (sizeof(uint16_t) + FRAME_SAMPLES * sizeof(int16_t)) // 258
 
 // ---------------- Core 0 <-> Core 1 AEC handoff ----------------
-typedef struct {
+enum { AEC_IDLE = 0, AEC_BUSY = 1, AEC_DONE = 2 };
+
+static struct {
     int16_t far_ref[FRAME_SAMPLES];
     int16_t near[FRAME_SAMPLES];
     int16_t out[FRAME_SAMPLES];
     uint16_t seq;
-    uint32_t tx_us;
     uint32_t aec_us;
-} aec_job_t;
+} aec_job;
 
-static aec_job_t aec_job;
-static volatile uint32_t aec_req = 0;   // Core 0 sets 1, Core 1 clears 0
-static volatile uint32_t aec_done = 0;  // Core 1 sets 1, Core 0 clears 0
+static volatile uint8_t aec_state = AEC_IDLE;
 
 static void __not_in_flash_func(core1_entry)(void) {
     aec_init();
@@ -83,15 +73,13 @@ static void __not_in_flash_func(core1_entry)(void) {
         aec_process(aec_job.far_ref, aec_job.near, aec_job.out, FRAME_SAMPLES);
         aec_job.aec_us = time_us_32() - t0;
         __dmb();
-        aec_req = 0;
-        aec_done = 1;
+        aec_state = AEC_DONE;
     }
 }
 
-// ---------------- shared state ----------------
+// ---------------- shared link state ----------------
 static volatile uint32_t peer_ip = 0, last_rx_us = 0;
 static volatile uint32_t rx_data = 0, lost = 0;
-static volatile uint32_t ring_wr = 0, ring_rd = 0, underruns = 0, overruns = 0;
 static volatile bool have_prev = false;
 static uint16_t prev_seq;
 static dhcp_server_t dhcp;
@@ -109,20 +97,17 @@ static void mic_isr(void) {
         if (dma_channel_get_irq0_status(mch[i])) {
             dma_channel_acknowledge_irq0(mch[i]);
             dma_channel_set_write_addr(mch[i], mic_buf[i], false);
-            gpio_xor_mask(1u << PIN_FRAME_TICK);
             mic_frames++;
         }
     }
 }
 
 static void mic_init(void) {
-    gpio_init(PIN_FRAME_TICK);
-    gpio_set_dir(PIN_FRAME_TICK, GPIO_OUT);
     float div = (float)clock_get_hz(clk_sys) / (FS_HZ * 128.0f);
-
     uint off;
     bool ok = pio_claim_free_sm_and_add_program(&i2s_in_program, &pio, &sm, &off);
     hard_assert(ok);
+
     pio_sm_config c = i2s_in_program_get_default_config(off);
     sm_config_set_in_pins(&c, PIN_SD);
     sm_config_set_sideset_pins(&c, PIN_WS);
@@ -154,34 +139,32 @@ static void mic_init(void) {
     pio_sm_set_enabled(pio, sm, true);
 }
 
-// ---------------- receive queue (callback -> main loop) ----------------
+// ---------------- RX queue + DAC jitter buffer ----------------
 static int16_t rxq[RXQ][FRAME_SAMPLES];
 static uint8_t rxq_gap[RXQ];
 static volatile uint32_t rxq_wr = 0, rxq_rd = 0;
 
-// ---------------- ring (jitter buffer) + DAC ----------------
 static uint16_t ring[RING_FRAMES][FRAME_SAMPLES];
-static int16_t ring_pcm[RING_FRAMES][FRAME_SAMPLES];   // aligned far-end PCM for AEC
-static int16_t played_far[FRAME_SAMPLES];              // last frame popped to DAC
+static int16_t  ring_pcm[RING_FRAMES][FRAME_SAMPLES]; // aligned far-end PCM for AEC
+static int16_t  played_far[FRAME_SAMPLES];            // last frame popped to DAC
+static volatile uint32_t ring_wr = 0, ring_rd = 0;
 static volatile bool buffering = true;
 static uint16_t dac_buf[2][FRAME_SAMPLES];
 static int dch[2];
 
 static void ring_push_frame(const int16_t *s) {
-    if (ring_wr - ring_rd >= RING_CAP) { overruns++; return; }
+    if (ring_wr - ring_rd >= RING_FRAMES) return;
     uint32_t idx = ring_wr % RING_FRAMES;
-    uint16_t *dst = ring[idx];
-    int16_t *pcm = ring_pcm[idx];
     for (int i = 0; i < FRAME_SAMPLES; i++) {
         if (s) {
-            pcm[i] = s[i];
+            ring_pcm[idx][i] = s[i];
             int32_t v = ((int32_t)s[i] * (1 << GAIN_SHIFT)) >> 4;
             if (v > 2047) v = 2047;
             if (v < -2048) v = -2048;
-            dst[i] = DAC_CFG_A | (uint16_t)(v + 2048);
+            ring[idx][i] = DAC_CFG_A | (uint16_t)(v + 2048);
         } else {
-            pcm[i] = 0;
-            dst[i] = DAC_MID;
+            ring_pcm[idx][i] = 0;
+            ring[idx][i] = DAC_MID;
         }
     }
     __dmb();
@@ -204,7 +187,7 @@ static void ring_pop_into(uint16_t *dst) {
             dst[i] = DAC_MID;
             played_far[i] = 0;
         }
-        if (!buffering) { underruns++; buffering = true; }
+        buffering = true;
     }
 }
 
@@ -253,29 +236,28 @@ static void dac_init(void) {
 // ---------------- UDP receive callback ----------------
 static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
                     const ip_addr_t *addr, u16_t port) {
-    uint32_t arr = time_us_32();
     uint32_t sender = ip4_addr_get_u32(ip_2_ip4(addr));
     uint32_t me = ip4_addr_get_u32(netif_ip4_addr(netif_default));
     if (sender != me) {
         peer_ip = sender;
-        last_rx_us = arr;
+        last_rx_us = time_us_32();
         if (p->tot_len == PKT_BYTES) {
-            hdr_t h;
-            pbuf_copy_partial(p, &h, sizeof(h), 0);
+            uint16_t seq;
+            pbuf_copy_partial(p, &seq, sizeof(seq), 0);
             bool play = true;
             uint8_t fill = 0;
             if (have_prev) {
-                int16_t gap = (int16_t)(h.seq - (uint16_t)(prev_seq + 1));
+                int16_t gap = (int16_t)(seq - (uint16_t)(prev_seq + 1));
                 if (gap > 0 && gap < 1000) { lost += gap; fill = gap > 3 ? 3 : gap; }
                 else if (gap < 0 && gap > -1000) { play = false; }
             }
             if (play) {
                 rx_data++;
-                prev_seq = h.seq;
+                prev_seq = seq;
                 have_prev = true;
                 if (rxq_wr - rxq_rd < RXQ) {
                     uint32_t slot = rxq_wr % RXQ;
-                    pbuf_copy_partial(p, rxq[slot], sizeof(rxq[slot]), sizeof(hdr_t));
+                    pbuf_copy_partial(p, rxq[slot], sizeof(rxq[slot]), sizeof(seq));
                     rxq_gap[slot] = fill;
                     __dmb();
                     rxq_wr++;
@@ -286,21 +268,27 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     pbuf_free(p);
 }
 
-// ---------------- WiFi helpers ----------------
-static int station_join(uint32_t timeout_ms) {
-    int err = -1;
-    for (int attempt = 1; attempt <= MAX_TRIES && err; attempt++) {
-        watchdog_update();
-        err = cyw43_arch_wifi_connect_timeout_ms(WIFI_SSID, WIFI_PASS,
-                                                 CYW43_AUTH_WPA2_AES_PSK, timeout_ms);
+static void station_join(void) {
+    while (cyw43_arch_wifi_connect_timeout_ms(WIFI_SSID, WIFI_PASS,
+                                              CYW43_AUTH_WPA2_AES_PSK, 10000)) {
+        printf("WiFi connect failed, retrying...\n");
     }
-    return err;
 }
 
-static void reboot_now(void) {
-    watchdog_reboot(0, 0, 100);
-    while (true) tight_loop_contents();
-}
+#if USB_STREAM
+typedef struct __attribute__((packed)) {
+    uint32_t magic;
+    uint16_t aec_us;
+    uint16_t lost;
+    uint16_t micmiss;
+    uint16_t ring;
+    int16_t  far_ref[FRAME_SAMPLES];
+    int16_t  near[FRAME_SAMPLES];
+    int16_t  out[FRAME_SAMPLES];
+} vis_pkt_t;
+_Static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(vis_pkt_t),
+               "USB CDC TX buffer is too small for a visualizer packet");
+#endif
 
 int main(void) {
     stdio_init_all();
@@ -308,10 +296,9 @@ int main(void) {
     sleep_ms(3000);
 
     is_ap = gpio_get(PIN_ROLE);
-    printf("CFG role=%s sim_echo=%d gain=%d core1_aec=1\n", is_ap ? "AP" : "STA", SIM_ECHO, GAIN_SHIFT);
-    if (watchdog_caused_reboot()) printf("BOOT: after watchdog reset\n");
-
-    if (cyw43_arch_init()) { printf("cyw43 init failed\n"); return 1; }
+    printf("CFG role=%s sim_echo=%d gain=%d usb_stream=%d\n",
+           is_ap ? "AP" : "STA", SIM_ECHO, GAIN_SHIFT, USB_STREAM);
+    if (cyw43_arch_init()) return 1;
 
     if (is_ap) {
         cyw43_arch_enable_ap_mode(WIFI_SSID, WIFI_PASS, CYW43_AUTH_WPA2_AES_PSK);
@@ -321,7 +308,7 @@ int main(void) {
         dhcp_server_init(&dhcp, &gw, &mask);
     } else {
         cyw43_arch_enable_sta_mode();
-        if (station_join(15000)) reboot_now();
+        station_join();
     }
 
     cyw43_wifi_pm(&cyw43_state, cyw43_pm_value(CYW43_NO_POWERSAVE_MODE, 20, 1, 1, 1));
@@ -336,22 +323,21 @@ int main(void) {
     mic_init();
     dac_init();
 
-    uint32_t last_print = time_us_32(), last_hello = 0, dead_since = 0;
-    uint32_t tx_ok = 0, tx_err = 0, last_rx = 0, seen = 0, mic_missed = 0, aec_drop = 0, aec_max = 0;
+    uint32_t last_hello = 0;
+    uint32_t seen = 0, mic_missed = 0, aec_drop = 0;
+#if !USB_STREAM
+    uint32_t last_print = time_us_32(), aec_max = 0;
     int32_t in_peak = 0, out_peak = 0;
-    bool dead = false;
+#endif
 #if SIM_ECHO
     int16_t echo_dly[16] = {0};
     int echo_idx = 0;
 #endif
 
-    watchdog_enable(WDT_MS, 1);
-
     while (true) {
-        watchdog_update();
         uint32_t now_us = time_us_32();
 
-        // ---- link watchdog ----
+        // ---- reset peer if link goes silent ----
         if (peer_ip != 0 && (int32_t)(now_us - last_rx_us) > LINK_TIMEOUT_US) {
             printf("LINK DEAD, restarting discovery\n");
             cyw43_arch_lwip_begin();
@@ -360,16 +346,12 @@ int main(void) {
             rxq_rd = rxq_wr;
             cyw43_arch_lwip_end();
             if (!is_ap && cyw43_tcpip_link_status(&cyw43_state, CYW43_ITF_STA) != CYW43_LINK_UP) {
-                if (station_join(6000)) reboot_now();
+                station_join();
             }
-            dead = true;
-            dead_since = last_print = time_us_32();
             continue;
         }
-        if (dead && peer_ip != 0) { printf("link recovered\n"); dead = false; }
-        if (dead && peer_ip == 0 && (now_us - dead_since) > REBOOT_AFTER_US) reboot_now();
 
-        // ---- discovery hello ----
+        // ---- peer discovery ----
         if (peer_ip == 0 && now_us - last_hello >= 1000000u) {
             last_hello = now_us;
             cyw43_arch_lwip_begin();
@@ -399,7 +381,7 @@ int main(void) {
             seen = n;
 
             if (seen > SKIP_FRAMES && peer_ip != 0) {
-                if (aec_req || aec_done) {
+                if (aec_state != AEC_IDLE) {
                     aec_drop++;
                 } else {
                     memcpy(aec_job.far_ref, played_far, sizeof(aec_job.far_ref));
@@ -415,62 +397,75 @@ int main(void) {
                         if (v < -32768) v = -32768;
 #endif
                         aec_job.near[i] = (int16_t)v;
+#if !USB_STREAM
                         int32_t a = v < 0 ? -v : v;
                         if (a > in_peak) in_peak = a;
+#endif
                     }
                     aec_job.seq = (uint16_t)n;
-                    aec_job.tx_us = now_us;
                     __dmb();
-                    aec_req = 1;
+                    aec_state = AEC_BUSY;
                     multicore_fifo_push_timeout_us(1, 0);
                 }
             }
         }
 
-        // ---- TX Step 2: send finished AEC frame from Core 1 over UDP ----
-        if (aec_done) {
+        // ---- TX Step 2: send finished AEC frame over UDP + USB ----
+        if (aec_state == AEC_DONE) {
             __dmb();
+#if !USB_STREAM
             if (aec_job.aec_us > aec_max) aec_max = aec_job.aec_us;
             for (int i = 0; i < FRAME_SAMPLES; i++) {
                 int32_t a = aec_job.out[i] < 0 ? -aec_job.out[i] : aec_job.out[i];
                 if (a > out_peak) out_peak = a;
             }
+#endif
             if (peer_ip != 0) {
                 uint8_t pkt[PKT_BYTES];
-                hdr_t h = { .seq = aec_job.seq, .tx_us = aec_job.tx_us };
-                memcpy(pkt, &h, sizeof(h));
-                memcpy(pkt + sizeof(h), aec_job.out, FRAME_SAMPLES * sizeof(int16_t));
+                memcpy(pkt, &aec_job.seq, sizeof(aec_job.seq));
+                memcpy(pkt + sizeof(aec_job.seq), aec_job.out, FRAME_SAMPLES * sizeof(int16_t));
 
                 ip_addr_t dst;
                 ip_addr_set_ip4_u32(&dst, peer_ip);
                 cyw43_arch_lwip_begin();
                 struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, PKT_BYTES, PBUF_RAM);
-                err_t e = ERR_MEM;
                 if (p) {
                     memcpy(p->payload, pkt, PKT_BYTES);
-                    e = udp_sendto(pcb, p, &dst, UDP_PORT);
+                    udp_sendto(pcb, p, &dst, UDP_PORT);
                     pbuf_free(p);
                 }
                 cyw43_arch_lwip_end();
-                if (e == ERR_OK) tx_ok++; else tx_err++;
             }
+#if USB_STREAM
+            if (tud_cdc_connected() && tud_cdc_write_available() >= sizeof(vis_pkt_t)) {
+                static vis_pkt_t vp;
+                vp.magic   = 0x55AA55AAu;
+                vp.aec_us  = (uint16_t)aec_job.aec_us;
+                vp.lost    = (uint16_t)lost;
+                vp.micmiss = (uint16_t)mic_missed;
+                vp.ring    = (uint16_t)(ring_wr - ring_rd);
+                memcpy(vp.far_ref, aec_job.far_ref, sizeof(vp.far_ref));
+                memcpy(vp.near,    aec_job.near,    sizeof(vp.near));
+                memcpy(vp.out,     aec_job.out,     sizeof(vp.out));
+                tud_cdc_write(&vp, sizeof(vp));
+                tud_cdc_write_flush();
+            }
+#endif
             __dmb();
-            aec_done = 0;
+            aec_state = AEC_IDLE;
         }
 
+#if !USB_STREAM
         // ---- 1 Hz heartbeat ----
         if (now_us - last_print >= 1000000u) {
             last_print = now_us;
-            uint32_t rc2 = rx_data;
-            printf("S tx=%lu err=%lu rx=%lu d=%lu lost=%lu ring=%lu under=%lu over=%lu micmiss=%lu aecdrop=%lu in=%ld out=%ld aec=%lu\n",
-                   (unsigned long)tx_ok, (unsigned long)tx_err, (unsigned long)rc2,
-                   (unsigned long)(rc2 - last_rx), (unsigned long)lost,
-                   (unsigned long)(ring_wr - ring_rd), (unsigned long)underruns,
-                   (unsigned long)overruns, (unsigned long)mic_missed,
+            printf("S rx=%lu lost=%lu ring=%lu micmiss=%lu aecdrop=%lu in=%ld out=%ld aec=%lu\n",
+                   (unsigned long)rx_data, (unsigned long)lost,
+                   (unsigned long)(ring_wr - ring_rd), (unsigned long)mic_missed,
                    (unsigned long)aec_drop, (long)in_peak, (long)out_peak,
                    (unsigned long)aec_max);
-            last_rx = rc2;
             in_peak = 0; out_peak = 0; aec_max = 0;
         }
+#endif
     }
 }

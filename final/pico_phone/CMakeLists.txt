@@ -34,6 +34,8 @@ add_executable(pico_phone
         dhcpserver/dhcpserver.c
         )
 
+target_compile_definitions(pico_phone PRIVATE CFG_TUD_CDC_TX_BUFSIZE=2048)
+
 pico_generate_pio_header(pico_phone ${CMAKE_CURRENT_LIST_DIR}/i2s_in.pio)
 
 pico_set_program_name(pico_phone "pico_phone")
