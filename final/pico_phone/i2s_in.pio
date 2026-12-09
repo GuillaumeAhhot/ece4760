@@ -1,7 +1,7 @@
 .program i2s_in
 .side_set 2
 
-; side-set bit0 = WS (GPIO10), bit1 = SCK (GPIO11)
+; side-set bit0 = WS (GPIO26), bit1 = SCK (GPIO27)
 ; 2 PIO cycles per SCK period, 128 cycles per frame (64 SCK)
 ; Only the LEFT slot is sampled: one 32-bit push per frame.
 

@@ -1,5 +1,5 @@
 // pico_phone.c: full-duplex WiFi speakerphone (Core 0 = WiFi/DMA, Core 1 = AEC).
-// Both boards run the same build. GPIO22 jumper to 3V3 = WiFi access point.
+// Both boards run the same build. GPIO5 jumper to 3V3 = WiFi access point.
 
 #include <stdio.h>
 #include <string.h>
@@ -20,21 +20,21 @@
 #include "i2s_in.pio.h"
 #include "aec.h"
 
-#define USB_STREAM  1        // 1 = binary stream for vis.py, 0 = 1 Hz text stats for wlog.py
+#define USB_STREAM  0        // 1 = binary stream for vis.py, 0 = 1 Hz text stats for wlog.py
 #define GAIN_SHIFT  0        // DAC playback gain = 2^GAIN_SHIFT
 
 #define WIFI_SSID   "picow_audio"
 #define WIFI_PASS   "password123"
 #define AP_ADDR     "192.168.4.1"
 #define UDP_PORT    5004
-#define PIN_ROLE    22       // jumper to 3V3 = access point
+#define PIN_ROLE    5        // jumper to 3V3 = access point
 
-#define PIN_WS      10
-#define PIN_SCK     11       // must be PIN_WS + 1
-#define PIN_SD      12
-#define PIN_DAC_CS  17
-#define PIN_DAC_SCK 18
-#define PIN_DAC_TX  19
+#define PIN_WS      26
+#define PIN_SCK     27       // must be PIN_WS + 1
+#define PIN_SD      28
+#define PIN_DAC_CS  1        // SPI0 CSn
+#define PIN_DAC_SCK 2        // SPI0 SCK
+#define PIN_DAC_TX  3        // SPI0 TX (MOSI) -> DAC SDI
 #define SPI_PORT    spi0
 
 #define FRAME_SAMPLES 128
