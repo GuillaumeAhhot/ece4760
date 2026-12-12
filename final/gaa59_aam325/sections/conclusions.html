@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conclusions &middot; pico_phone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
+</head>
+<body>
+<nav class="topnav" aria-label="Site navigation">
+    <a class="topnav-brand" href="../index.html">pico_phone</a>
+    <ul class="topnav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="high_level_design.html">High Level Design</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li>
+            <span>Software <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="audio_io.html">Audio I/O</a></li>
+                <li><a href="networking.html">Networking</a></li>
+                <li><a href="echo_canceller.html">Echo Canceller</a></li>
+            </ul>
+        </li>
+        <li><a href="development.html">Development</a></li>
+        <li>
+            <span>Results <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="performance.html">Performance</a></li>
+                <li><a href="aec_results.html">Echo Cancellation Results</a></li>
+            </ul>
+        </li>
+        <li><a href="conclusions.html" class="active">Conclusions</a></li>
+        <li><a href="appendix.html">Appendix</a></li>
+    </ul>
+</nav>
+<div class="section-layout">
+    <aside class="sidebar" aria-label="Page contents">
+        <p class="sidebar-label">On this page</p>
+        <ul class="sidebar-nav">
+            <li><a href="#expectations">Results vs Expectations</a></li>
+            <li><a href="#next-time">What We Would Do Differently</a></li>
+            <li><a href="#standards">Applicable Standards</a></li>
+            <li><a href="#ip">Intellectual Property</a></li>
+            <li><a href="#reuse" class="sub">Reused Code and Designs</a></li>
+            <li><a href="#public-domain" class="sub">Public Domain Code</a></li>
+            <li><a href="#reverse-eng" class="sub">Reverse Engineering</a></li>
+            <li><a href="#nda" class="sub">Non-Disclosure Agreements</a></li>
+            <li><a href="#patent-opps" class="sub">Patent Opportunities</a></li>
+        </ul>
+    </aside>
+    <article class="section-content">
+        <header class="section-header">
+            <p class="section-eyebrow">Conclusions</p>
+            <h1>Conclusions</h1>
+        </header>
+
+        <div class="todo">
+            <b>Intro.</b> Did it work, in one paragraph.
+        </div>
+
+        <h2 id="expectations">Results vs Expectations</h2>
+        <table>
+            <caption>Proposal targets vs measured results. TODO: fill measured column.</caption>
+            <thead><tr><th>Target</th><th>Proposal</th><th>Achieved</th></tr></thead>
+            <tbody>
+                <tr><td>Two-way audio</td><td>Simultaneous, no push-to-talk</td><td>TODO</td></tr>
+                <tr><td>ERLE (single talk)</td><td>15&ndash;20 dB</td><td>TODO</td></tr>
+                <tr><td>Mouth-to-ear latency</td><td>&lt; 80 ms (baseline 211 ms)</td><td>TODO</td></tr>
+                <tr><td>Loss robustness</td><td>No audible dropouts at 5% loss</td><td>TODO</td></tr>
+                <tr><td>DSP time per 8 ms frame</td><td>&le; 4 ms</td><td>TODO</td></tr>
+                <tr><td>Stability</td><td>30 min, no buffer under/overflow</td><td>TODO</td></tr>
+            </tbody>
+        </table>
+        <h2 id="next-time">What We Would Do Differently</h2>
+        <div class="todo">
+            Honest list: e.g. frequency-domain AEC for longer tails, drift correction, ADPCM, measure latency earlier.
+        </div>
+        <h2 id="standards">Applicable Standards</h2>
+        <div class="todo">
+            IEEE 802.11 (2.4 GHz), FCC Part 15 (unmodified certified Pico 2 W module), I2S bus spec, ITU-T G.114 (one-way delay), ITU-T G.168 (echo canceller terminology), RFC 768 (UDP). Say how we conform, not just list.
+        </div>
+        <h2 id="ip">Intellectual Property</h2>
+        <div class="todo">
+            Answer every rubric question explicitly, one per subsection.
+        </div>
+        <h3 id="reuse">Reused Code and Designs</h3>
+        <div class="todo">
+            Pico SDK, lwIP, CYW43 driver, pico-examples dhcpserver (check license header in <code>dhcpserver.c</code>), Hunter's demo code, any I2S PIO reference, Walkie Talkies structure. Licenses.
+        </div>
+        <h3 id="public-domain">Public Domain Code</h3>
+        <div class="todo">
+            Yes/no.
+        </div>
+        <h3 id="reverse-eng">Reverse Engineering</h3>
+        <div class="todo">
+            Not reverse-engineering a design. Trademark use (Raspberry Pi, Wi-Fi) is nominative only.
+        </div>
+        <h3 id="nda">Non-Disclosure Agreements</h3>
+        <div class="todo">
+            None signed.
+        </div>
+        <h3 id="patent-opps">Patent Opportunities</h3>
+        <div class="todo">
+            Honest: none, NLMS and shadow filters are prior art.
+        </div>
+
+        <nav class="section-footer-nav" aria-label="Section navigation">
+            <a href="aec_results.html">
+                <span class="dir">Previous</span>
+                Echo Cancellation Results
+            </a>
+            <a href="appendix.html" class="next">
+                <span class="dir">Next</span>
+                Appendix
+            </a>
+        </nav>
+    </article>
+</div>
+<footer class="site-footer">
+    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
+    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+</footer>
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [['$', '$'], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true,
+        tags: "ams"
+    },
+    options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<script>
+(function () {
+    const links = document.querySelectorAll('.sidebar-nav a');
+    const headings = Array.from(links).map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+    function onScroll() {
+        let current = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top <= 120) current = h; });
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current.id));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+</script>
+</body>
+</html>

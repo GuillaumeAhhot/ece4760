@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Echo Cancellation Results &middot; pico_phone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
+</head>
+<body>
+<nav class="topnav" aria-label="Site navigation">
+    <a class="topnav-brand" href="../index.html">pico_phone</a>
+    <ul class="topnav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="high_level_design.html">High Level Design</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li>
+            <span>Software <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="audio_io.html">Audio I/O</a></li>
+                <li><a href="networking.html">Networking</a></li>
+                <li><a href="echo_canceller.html">Echo Canceller</a></li>
+            </ul>
+        </li>
+        <li><a href="development.html">Development</a></li>
+        <li>
+            <span class="active">Results <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="performance.html">Performance</a></li>
+                <li><a href="aec_results.html" class="active">Echo Cancellation Results</a></li>
+            </ul>
+        </li>
+        <li><a href="conclusions.html">Conclusions</a></li>
+        <li><a href="appendix.html">Appendix</a></li>
+    </ul>
+</nav>
+<div class="section-layout">
+    <aside class="sidebar" aria-label="Page contents">
+        <p class="sidebar-label">On this page</p>
+        <ul class="sidebar-nav">
+            <li><a href="#setup">Test Setup</a></li>
+            <li><a href="#waveforms">Time-Domain Waveforms</a></li>
+            <li><a href="#spectrograms">Spectrograms</a></li>
+            <li><a href="#erle-results">ERLE</a></li>
+            <li><a href="#dtd-results">Double-Talk Behavior</a></li>
+            <li><a href="#ab-test">AEC On/Off Comparison</a></li>
+            <li><a href="#limitations">Limitations</a></li>
+        </ul>
+    </aside>
+    <article class="section-content">
+        <header class="section-header">
+            <p class="section-eyebrow">Results</p>
+            <h1>Echo Cancellation Results</h1>
+        </header>
+
+        <div class="todo">
+            <b>Intro.</b> Rubric: accuracy. Data source: <code>rec_014602_far.wav</code>, <code>_near_before_aec.wav</code>, <code>_out_after_aec.wav</code> (recorded via vis.py). Claude can generate the plots and ERLE from these.
+        </div>
+
+        <h2 id="setup">Test Setup</h2>
+        <div class="todo">
+            Room, speaker volume, mic-speaker distance, what audio was played, how recorded.
+        </div>
+        <h2 id="waveforms">Time-Domain Waveforms</h2>
+        <div class="todo todo-figure">FIGURE: <code>figures/aec_waveforms.png</code><br>Far reference, mic before AEC, output after AEC, stacked on a shared time axis.</div>
+        <h2 id="spectrograms">Spectrograms</h2>
+        <div class="todo todo-figure">FIGURE: <code>figures/aec_spectrograms.png</code><br>Before vs after spectrograms.</div>
+        <h2 id="erle-results">ERLE</h2>
+        <div class="todo todo-figure">FIGURE: <code>figures/erle_vs_time.png</code><br>ERLE over time during far-end single talk, showing convergence.</div>
+        <div class="todo">
+            Steady-state ERLE number vs the 15&ndash;20 dB target. How computed (window length, single-talk only).
+        </div>
+        <h2 id="dtd-results">Double-Talk Behavior</h2>
+        <div class="todo">
+            Show near-end speech passes through during double talk (segment from the recording if one exists).
+        </div>
+        <h2 id="ab-test">AEC On/Off Comparison</h2>
+        <div class="todo">
+            The button A/B. Embed audio clips with <code>&lt;audio controls src="../figures/....wav"&gt;</code>? Good for the grader.
+        </div>
+        <h2 id="limitations">Limitations</h2>
+        <div class="todo">
+            16 ms tail (room reverb beyond it is not modeled), nonlinear speaker distortion that a linear filter cannot cancel, no drift correction. Do not overclaim causes without data.
+        </div>
+
+        <nav class="section-footer-nav" aria-label="Section navigation">
+            <a href="performance.html">
+                <span class="dir">Previous</span>
+                Performance
+            </a>
+            <a href="conclusions.html" class="next">
+                <span class="dir">Next</span>
+                Conclusions
+            </a>
+        </nav>
+    </article>
+</div>
+<footer class="site-footer">
+    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
+    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+</footer>
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [['$', '$'], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true,
+        tags: "ams"
+    },
+    options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<script>
+(function () {
+    const links = document.querySelectorAll('.sidebar-nav a');
+    const headings = Array.from(links).map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+    function onScroll() {
+        let current = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top <= 120) current = h; });
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current.id));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+</script>
+</body>
+</html>

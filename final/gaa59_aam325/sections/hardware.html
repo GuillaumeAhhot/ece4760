@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardware Design &middot; pico_phone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
+</head>
+<body>
+<nav class="topnav" aria-label="Site navigation">
+    <a class="topnav-brand" href="../index.html">pico_phone</a>
+    <ul class="topnav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="high_level_design.html">High Level Design</a></li>
+        <li><a href="hardware.html" class="active">Hardware</a></li>
+        <li>
+            <span>Software <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="audio_io.html">Audio I/O</a></li>
+                <li><a href="networking.html">Networking</a></li>
+                <li><a href="echo_canceller.html">Echo Canceller</a></li>
+            </ul>
+        </li>
+        <li><a href="development.html">Development</a></li>
+        <li>
+            <span>Results <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="performance.html">Performance</a></li>
+                <li><a href="aec_results.html">Echo Cancellation Results</a></li>
+            </ul>
+        </li>
+        <li><a href="conclusions.html">Conclusions</a></li>
+        <li><a href="appendix.html">Appendix</a></li>
+    </ul>
+</nav>
+<div class="section-layout">
+    <aside class="sidebar" aria-label="Page contents">
+        <p class="sidebar-label">On this page</p>
+        <ul class="sidebar-nav">
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#schematic">Schematic</a></li>
+            <li><a href="#mic">INMP441 I2S Microphone</a></li>
+            <li><a href="#dac">MCP4822 DAC and Output Filter</a></li>
+            <li><a href="#speaker">Speaker</a></li>
+            <li><a href="#controls">Button, LED, and Role Jumper</a></li>
+            <li><a href="#pinmap">Pin Map</a></li>
+            <li><a href="#bom">Parts List</a></li>
+            <li><a href="#build-notes">Build Notes</a></li>
+        </ul>
+    </aside>
+    <article class="section-content">
+        <header class="section-header">
+            <p class="section-eyebrow">Hardware</p>
+            <h1>Hardware Design</h1>
+        </header>
+
+        <div class="todo">
+            <b>Intro.</b> Each node is identical except the role jumper. Rubric asks: could someone else build this from what we wrote? Aim for yes.
+        </div>
+
+        <h2 id="overview">Overview</h2>
+        <div class="todo todo-figure">FIGURE: <code>figures/node_photo.jpg</code><br>Annotated photo of one node.</div>
+        <h2 id="schematic">Schematic</h2>
+        <div class="todo todo-figure">FIGURE: <code>figures/schematic.png</code><br>Full one-node schematic (ExpressPCB, KiCad, or circuitikz). Must match the pin map below.</div>
+        <h2 id="mic">INMP441 I2S Microphone</h2>
+        <div class="todo">
+            Breakout pins (SCK, WS, SD, L/R, VDD, GND). L/R to GND so data is in the LEFT slot. 3V3 supply. SCK = 64 &times; fs (verify against <code>i2s_in.pio</code> and clkdiv = clk_sys / (16000 &times; 128)). Cite the datasheet clock range.
+        </div>
+        <h2 id="dac">MCP4822 DAC and Output Filter</h2>
+        <div class="todo">
+            SPI0 at 10 MHz, 16-bit words, channel A, gain 1x, active (config 0x3000). Midscale 2048 = silence.
+            TODO (not in code, need from you): LDAC wiring, RC filter values, coupling cap, how it reaches the speaker (3.5 mm breakout?).
+        </div>
+        <h2 id="speaker">Speaker</h2>
+        <div class="todo">
+            Model, powered or not, input type, volume setting used during tests. Mention speaker placement relative to mic (matters for echo path).
+        </div>
+        <h2 id="controls">Button, LED, and Role Jumper</h2>
+        <div class="todo">
+            <ul>
+                <li>GPIO11 button to GND, internal pull-up, 25 ms debounce, toggles AEC on/off (the A/B demo).</li>
+                <li>Onboard CYW43 LED shows AEC state.</li>
+                <li>GPIO5 jumper to 3V3 = access point; left floating (pull-down) = station.</li>
+            </ul>
+        </div>
+        <h2 id="pinmap">Pin Map</h2>
+        <table>
+            <caption>Pin assignments, taken from <code>pico_phone.c</code>. TODO: verify against the physical build.</caption>
+            <thead><tr><th>GPIO</th><th>Function</th><th>Connects to</th></tr></thead>
+            <tbody>
+                <tr><td>26</td><td>I2S WS (PIO side-set)</td><td>INMP441 WS</td></tr>
+                <tr><td>27</td><td>I2S SCK (PIO side-set)</td><td>INMP441 SCK</td></tr>
+                <tr><td>28</td><td>I2S SD (PIO in)</td><td>INMP441 SD</td></tr>
+                <tr><td>1</td><td>SPI0 CS</td><td>MCP4822 CS</td></tr>
+                <tr><td>2</td><td>SPI0 SCK</td><td>MCP4822 SCK</td></tr>
+                <tr><td>3</td><td>SPI0 TX</td><td>MCP4822 SDI</td></tr>
+                <tr><td>5</td><td>Role select (pull-down)</td><td>Jumper to 3V3 for AP</td></tr>
+                <tr><td>11</td><td>AEC button (pull-up)</td><td>Button to GND</td></tr>
+                <tr><td>CYW43 LED</td><td>AEC state indicator</td><td>Onboard</td></tr>
+            </tbody>
+        </table>
+        <h2 id="bom">Parts List</h2>
+        <div class="todo">
+            Table: part, qty, source, unit cost, total. INMP441 breakouts were purchased; rest lab stock. Proposal budget was under $50.
+        </div>
+        <h2 id="build-notes">Build Notes</h2>
+        <div class="todo">
+            Gotchas a rebuilder should know: unsoldered mic headers, DOA clone mics, wire length on I2S lines, speaker/mic spacing, power-on order, etc. Only what actually happened.
+        </div>
+
+        <nav class="section-footer-nav" aria-label="Section navigation">
+            <a href="high_level_design.html">
+                <span class="dir">Previous</span>
+                High Level Design
+            </a>
+            <a href="audio_io.html" class="next">
+                <span class="dir">Next</span>
+                Audio I/O
+            </a>
+        </nav>
+    </article>
+</div>
+<footer class="site-footer">
+    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
+    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+</footer>
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [['$', '$'], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true,
+        tags: "ams"
+    },
+    options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<script>
+(function () {
+    const links = document.querySelectorAll('.sidebar-nav a');
+    const headings = Array.from(links).map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+    function onScroll() {
+        let current = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top <= 120) current = h; });
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current.id));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+</script>
+</body>
+</html>

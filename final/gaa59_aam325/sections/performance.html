@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance &middot; pico_phone</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
+</head>
+<body>
+<nav class="topnav" aria-label="Site navigation">
+    <a class="topnav-brand" href="../index.html">pico_phone</a>
+    <ul class="topnav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="high_level_design.html">High Level Design</a></li>
+        <li><a href="hardware.html">Hardware</a></li>
+        <li>
+            <span>Software <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="audio_io.html">Audio I/O</a></li>
+                <li><a href="networking.html">Networking</a></li>
+                <li><a href="echo_canceller.html">Echo Canceller</a></li>
+            </ul>
+        </li>
+        <li><a href="development.html">Development</a></li>
+        <li>
+            <span class="active">Results <span class="caret">&#9662;</span></span>
+            <ul class="topnav-dropdown">
+                <li><a href="performance.html" class="active">Performance</a></li>
+                <li><a href="aec_results.html">Echo Cancellation Results</a></li>
+            </ul>
+        </li>
+        <li><a href="conclusions.html">Conclusions</a></li>
+        <li><a href="appendix.html">Appendix</a></li>
+    </ul>
+</nav>
+<div class="section-layout">
+    <aside class="sidebar" aria-label="Page contents">
+        <p class="sidebar-label">On this page</p>
+        <ul class="sidebar-nav">
+            <li><a href="#aec-timing">AEC Execution Time</a></li>
+            <li><a href="#latency">End-to-End Latency</a></li>
+            <li><a href="#packet-loss">Packet Loss</a></li>
+            <li><a href="#concurrency">Concurrency and Stability</a></li>
+            <li><a href="#safety">Safety</a></li>
+            <li><a href="#usability">Usability</a></li>
+        </ul>
+    </aside>
+    <article class="section-content">
+        <header class="section-header">
+            <p class="section-eyebrow">Results</p>
+            <h1>Performance</h1>
+        </header>
+
+        <div class="todo">
+            <b>Intro.</b> Rubric: test data, scope traces, speed of execution, concurrency, safety, usability. Quantitative everywhere possible.
+        </div>
+
+        <h2 id="aec-timing">AEC Execution Time</h2>
+        <div class="todo">
+            <code>aec_us</code> per frame (measured with <code>time_us_32</code> on Core 1, streamed over USB) vs the 8 ms frame budget. Report mean/max and duty cycle; histogram if we have data. If you have a GPIO scope trace, even better.
+        </div>
+        <h2 id="latency">End-to-End Latency</h2>
+        <div class="todo">
+            How measured (scope on mic input and far speaker? clap test?), result vs the 211 ms baseline. Budget breakdown: 8 ms capture + AEC + air + 48 ms prefill + 8 ms DAC block. If not measured, say so and give the computed budget, clearly labeled.
+        </div>
+        <h2 id="packet-loss">Packet Loss</h2>
+        <div class="todo">
+            From <code>logs/mic_ap_*.log</code> and <code>mic_sta_*.log</code>: rx count, lost count, loss %, while both transmit. Compare to the ~50% the walkie-talkie project saw.
+        </div>
+        <h2 id="concurrency">Concurrency and Stability</h2>
+        <div class="todo">
+            micmiss, aecdrop, refbad, refresync counters over a long run. Ring depth over time. Longest stable run.
+        </div>
+        <h2 id="safety">Safety</h2>
+        <div class="todo">
+            Low voltage (USB 5 V, lab speaker supply). Main hazard is acoustic feedback/loud output: kept speaker volume low, output clamp to 12-bit range, AEC fallback. Be honest that the planned limiter/howling detector was not built.
+        </div>
+        <h2 id="usability">Usability</h2>
+        <div class="todo">
+            Who used it (classmates at demo?), what worked for them. Single-button UI, LED feedback, boots and connects with no laptop. Accessibility notes.
+        </div>
+
+        <nav class="section-footer-nav" aria-label="Section navigation">
+            <a href="development.html">
+                <span class="dir">Previous</span>
+                Development
+            </a>
+            <a href="aec_results.html" class="next">
+                <span class="dir">Next</span>
+                Echo Cancellation Results
+            </a>
+        </nav>
+    </article>
+</div>
+<footer class="site-footer">
+    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
+    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+</footer>
+<script>
+window.MathJax = {
+    tex: {
+        inlineMath: [['$', '$'], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true,
+        tags: "ams"
+    },
+    options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"] }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" id="MathJax-script" async></script>
+<script>
+(function () {
+    const links = document.querySelectorAll('.sidebar-nav a');
+    const headings = Array.from(links).map(l => document.getElementById(l.getAttribute('href').slice(1))).filter(Boolean);
+    function onScroll() {
+        let current = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top <= 120) current = h; });
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + current.id));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+})();
+</script>
+</body>
+</html>
