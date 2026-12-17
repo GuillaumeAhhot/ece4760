@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "doubletalk",
+  "duration": 40.0,
+  "distance": null,
+  "notes": "Double-talk repeat, local speaker ON, local AEC ON, remote narration",
+  "start_local": "2026-12-17T16:30:50.272813-05:00",
+  "complete": true
+}
