@@ -574,6 +574,39 @@ mjx-container:not([display="true"]) svg {
     grid-column: 1 / -1;
 }
 
+/* ── Embedded Demo Video ───────────────────────────────────── */
+
+.demo-video {
+    margin: 2rem auto 2.5rem;
+    max-width: 800px;
+}
+
+.video-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: #000;
+    box-shadow: 0 3px 12px rgba(15, 31, 61, 0.12);
+}
+
+.video-container iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.video-caption {
+    margin-top: 0.65rem;
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
 /* ── Section Page Layout ───────────────────────────────────── */
 
 .section-layout {

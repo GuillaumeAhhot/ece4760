@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Conclusions &middot; pico_phone</title>
+    <title>Conclusions · pico_phone</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
@@ -18,7 +18,7 @@
         <li><a href="high_level_design.html">High Level Design</a></li>
         <li><a href="hardware.html">Hardware</a></li>
         <li>
-            <span>Software <span class="caret">&#9662;</span></span>
+            <span>Software <span class="caret">▾</span></span>
             <ul class="topnav-dropdown">
                 <li><a href="audio_io.html">Audio I/O</a></li>
                 <li><a href="networking.html">Networking</a></li>
@@ -26,9 +26,9 @@
             </ul>
         </li>
         <li>
-            <span>Results <span class="caret">&#9662;</span></span>
+            <span>Results <span class="caret">▾</span></span>
             <ul class="topnav-dropdown">
-                <li><a href="performance.html">Performance</a></li>
+                <li><a href="performance.html">System Performance</a></li>
                 <li><a href="aec_results.html">Echo Cancellation Results</a></li>
             </ul>
         </li>
@@ -49,6 +49,7 @@
             <li><a href="#reverse-eng" class="sub">Reverse Engineering</a></li>
             <li><a href="#nda" class="sub">Non-Disclosure Agreements</a></li>
             <li><a href="#patent-opps" class="sub">Patent Opportunities</a></li>
+            <li><a href="#ai-usage">AI Usage</a></li>
         </ul>
     </aside>
     <article class="section-content">
@@ -57,54 +58,191 @@
             <h1>Conclusions</h1>
         </header>
 
-        <div class="todo">
-            <b>Intro.</b> Did it work, in one paragraph.
-        </div>
+        <p>
+            We built a pair of standalone, full-duplex WiFi speakerphones on two Raspberry Pi Pico 2 W
+            boards that stream simultaneous 16 kHz PCM audio with real-time acoustic echo cancellation.
+            Offloading I2S capture and DAC playback to PIO and DMA while dedicating Core 1 to a 256-tap
+            dual-filter NLMS canceller and residual suppressor kept processing well inside the 8 ms
+            frame budget (5.76 ms worst case), achieved 16.5 to 19.0 dB of sustained echo reduction on
+            broadband noise, preserved near-end speech during double talk, and broke acoustic feedback
+            loops in live demonstrations.
+        </p>
 
         <h2 id="expectations">Results vs Expectations</h2>
+        <p>
+            Table 16 compares our original proposal targets against measured hardware performance.
+            The system met our core functional goals for full-duplex audio, real-time compute headroom,
+            and broadband echo cancellation, while highlighting two areas for further refinement:
+            playback queue growth after wireless stalls and longer-tail reverberation on live speech.
+        </p>
+
         <table>
-            <caption>Proposal targets vs measured results. TODO: fill measured column.</caption>
-            <thead><tr><th>Target</th><th>Proposal</th><th>Achieved</th></tr></thead>
+            <caption>
+                Table 16. Proposal targets compared against measured system performance.
+            </caption>
+            <thead>
+                <tr>
+                    <th>Target</th>
+                    <th>Proposal</th>
+                    <th>Achieved</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>Two-way audio</td><td>Simultaneous, no push-to-talk</td><td>TODO</td></tr>
-                <tr><td>ERLE (single talk)</td><td>15&ndash;20 dB</td><td>TODO</td></tr>
-                <tr><td>Mouth-to-ear latency</td><td>&lt; 80 ms (baseline 211 ms)</td><td>TODO</td></tr>
-                <tr><td>Loss robustness</td><td>No audible dropouts at 5% loss</td><td>TODO</td></tr>
-                <tr><td>DSP time per 8 ms frame</td><td>&le; 4 ms</td><td>TODO</td></tr>
-                <tr><td>Stability</td><td>30 min, no buffer under/overflow</td><td>TODO</td></tr>
+                <tr>
+                    <td>Two-way audio</td>
+                    <td>Simultaneous, no push-to-talk</td>
+                    <td>Full-duplex 16 kHz PCM over UDP with automatic peer discovery</td>
+                </tr>
+                <tr>
+                    <td>ERLE (single talk)</td>
+                    <td>15–20 dB</td>
+                    <td>16.5 to 19.0 dB sustained on white noise; 17.3 dB remote-only narration; 11.3 dB sustained speech</td>
+                </tr>
+                <tr>
+                    <td>Mouth-to-ear latency</td>
+                    <td>< 80 ms (baseline 211 ms)</td>
+                    <td>267 to 281 ms round-trip (~133 to 140 ms one-way at 15-frame ring depth; ~61 to 68 ms estimated at 6-frame prefill)</td>
+                </tr>
+                <tr>
+                    <td>Loss robustness</td>
+                    <td>No audible dropouts at 5% loss</td>
+                    <td>≤ 0.17% gaps up to 10 m and 1.33% at 15 m (polling off); 6-frame prefill absorbs short jitter, while stalls > 48 ms cause rebuffering silence</td>
+                </tr>
+                <tr>
+                    <td>DSP time per 8 ms frame</td>
+                    <td>≤ 4 ms</td>
+                    <td>4.71 ms mean, 5.76 ms max (72% of 8 ms budget; 1.73 ms when frozen), zero deadline overruns</td>
+                </tr>
+                <tr>
+                    <td>Stability</td>
+                    <td>30 min, no buffer under/overflow</td>
+                    <td>Zero gaps, misses, or underruns over 60 s at 1 m; formal 30-minute soak test not logged</td>
+                </tr>
             </tbody>
         </table>
+
         <h2 id="next-time">What We Would Do Differently</h2>
-        <div class="todo">
-            Honest list: e.g. frequency-domain AEC for longer tails, drift correction, ADPCM, measure latency earlier.
-        </div>
+        <ul>
+            <li>
+                <strong>Adaptive jitter-buffer draining:</strong> Once a wireless burst fills the
+                16-frame playback ring, occupancy stays elevated and adds ~72 ms of extra one-way
+                delay. Actively dropping a frame during silence or low-energy speech when occupancy
+                stays above 8 frames would keep one-way latency locked near the 61 to 68 ms nominal
+                range.
+            </li>
+            <li>
+                <strong>Frequency-domain or partitioned-block AEC:</strong> Moving from time-domain
+                NLMS to partitioned-block frequency-domain adaptive filtering (PBFDAF) would allow a
+                longer echo tail (32 to 64 ms instead of 16 ms) within the same Core 1 compute budget,
+                improving cancellation in reverberant rooms and on speech.
+            </li>
+            <li>
+                <strong>Audio compression and packet loss concealment:</strong> Encoding 16-bit PCM
+                with IMA-ADPCM would cut wireless payload bandwidth by 4× (to 64 kb/s), reducing
+                airtime contention at longer distances. Replacing zero-filled silence during underruns
+                with simple frame repetition or crossfading would soften dropout artifacts.
+            </li>
+            <li>
+                <strong>Howling detection and output limiting:</strong> Adding a soft limiter or
+                narrowband howling detector would provide active acoustic protection when AEC is
+                toggled off at high speaker volumes.
+            </li>
+            <li>
+                <strong>Sample-rate drift tracking:</strong> Adding lightweight clock-drift estimation
+                between the independent board oscillators would remove reliance on occasional reference
+                resyncs during extended calls.
+            </li>
+        </ul>
+
         <h2 id="standards">Applicable Standards</h2>
-        <div class="todo">
-            IEEE 802.11 (2.4 GHz), FCC Part 15 (unmodified certified Pico 2 W module), I2S bus spec, ITU-T G.114 (one-way delay), ITU-T G.168 (echo canceller terminology), RFC 768 (UDP). Say how we conform, not just list.
-        </div>
+        <ul>
+            <li>
+                <strong>IEEE 802.11 (Wi-Fi, 2.4 GHz):</strong> Wireless transport runs on an
+                infrastructure AP/STA link on channel 11 using the Pico 2 W's integrated CYW43439
+                radio and standard lwIP networking stack.
+            </li>
+            <li>
+                <strong>FCC Part 15:</strong> We used unmodified, pre-certified Raspberry Pi Pico 2 W
+                modules with their onboard antennas and default transmit power configurations, staying
+                within unlicensed 2.4 GHz ISM band regulations.
+            </li>
+            <li>
+                <strong>I2S Bus Specification (Philips):</strong> The custom PIO receiver generates
+                continuous SCK and WS clocks at 1.024 MHz and 16 kHz with two 32-bit slots per sample
+                and accounts for the standard one-bit data delay required by the INMP441 microphone.
+            </li>
+            <li>
+                <strong>RFC 768 (UDP) and RFC 2131 (DHCP):</strong> Audio frames and peer-discovery
+                beacons are carried in standard UDP datagrams on port 5004, while the AP node assigns
+                IPv4 addresses via a standard DHCPv4 server on ports 67 and 68.
+            </li>
+            <li>
+                <strong>ITU-T G.114 and G.168:</strong> We evaluated one-way audio latency against the
+                G.114 150 ms threshold for interactive voice communication and followed G.168
+                conventions for single-talk ERLE and double-talk testing.
+            </li>
+        </ul>
+
         <h2 id="ip">Intellectual Property</h2>
-        <div class="todo">
-            Answer every rubric question explicitly, one per subsection.
-        </div>
+
         <h3 id="reuse">Reused Code and Designs</h3>
-        <div class="todo">
-            Pico SDK, lwIP, CYW43 driver, pico-examples dhcpserver (check license header in <code>dhcpserver.c</code>), Hunter's demo code, any I2S PIO reference, Walkie Talkies structure. Licenses.
-        </div>
+        <p>
+            Our firmware builds on the following open-source libraries and prior coursework:
+        </p>
+        <ul>
+            <li>
+                <strong>Raspberry Pi Pico SDK, lwIP, and CYW43 driver:</strong> Used for RP2350
+                peripheral control (PIO, DMA, SPI, multicore FIFO), UDP/IPv4 networking, and WiFi
+                radio management under their respective BSD-3-Clause licenses.
+            </li>
+            <li>
+                <strong>MicroPython DHCP server (<code>dhcpserver.c</code>):</strong> Copied from
+                <code>pico-examples</code> (originally part of the MicroPython project, Copyright
+                2018–2019 Damien P. George, licensed under the MIT License) to assign IPv4
+                addresses on the AP node.
+            </li>
+            <li>
+                <strong>ECE 4760 Lab 1 DAC code:</strong> We adapted our own MCP4822 SPI DAC setup
+                and sample-formatting code from Lab 1 for timer-paced speaker playback.
+            </li>
+        </ul>
+        <p>
+            All remaining firmware, including the PIO I2S capture state machine, timestamped playback
+            reference alignment, dual-filter NLMS echo canceller, residual suppressor, and Python
+            logging and visualization tools, was written from scratch by our team.
+        </p>
+
         <h3 id="public-domain">Public Domain Code</h3>
-        <div class="todo">
-            Yes/no.
-        </div>
+        <p>
+            No public domain code was used. All third-party software components are distributed under
+            permissive open-source licenses (MIT and BSD-3-Clause) with their copyright notices
+            preserved.
+        </p>
+
         <h3 id="reverse-eng">Reverse Engineering</h3>
-        <div class="todo">
-            Not reverse-engineering a design. Trademark use (Raspberry Pi, Wi-Fi) is nominative only.
-        </div>
+        <p>
+            This project did not reverse engineer any commercial product or proprietary protocol. All
+            hardware interfaces follow published component datasheets (RP2350, INMP441, MCP4822), and
+            all references to trademarks such as Raspberry Pi and Wi-Fi are nominative only.
+        </p>
+
         <h3 id="nda">Non-Disclosure Agreements</h3>
-        <div class="todo">
-            None signed.
-        </div>
+        <p>
+            No non-disclosure agreements were signed for any hardware, software, or documentation used
+            in this project.
+        </p>
+
         <h3 id="patent-opps">Patent Opportunities</h3>
+        <p>
+            We do not see patentable novelty in this design. Normalized LMS adaptive filtering,
+            dual-filter (shadow-filter) architectures, double-talk detection, and residual echo
+            suppression are well-established prior art in acoustic signal processing.
+        </p>
+
+        <h2 id="ai-usage">AI Usage</h2>
         <div class="todo">
-            Honest: none, NLMS and shadow filters are prior art.
+            Describe how AI tools were used during firmware debugging, data analysis, figure
+            generation, and report writing.
         </div>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
@@ -120,8 +258,9 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
-    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+    ECE 4760, Fall 2026  ·  Cornell University
+     · 
+    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 <script>
 window.MathJax = {
