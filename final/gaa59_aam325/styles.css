@@ -570,6 +570,10 @@ mjx-container:not([display="true"]) svg {
     }
 }
 
+.card-wide {
+    grid-column: 1 / -1;
+}
+
 /* ── Section Page Layout ───────────────────────────────────── */
 
 .section-layout {
