@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "aec",
+  "duration": 60.0,
+  "distance": null,
+  "notes": "Station AEC, white noise, channel 11, gain shift 2, RSSI disabled, repeat trial",
+  "start_local": "2026-12-17T15:55:49.601048-05:00",
+  "complete": true
+}

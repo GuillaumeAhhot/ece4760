@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "aec",
+  "duration": 60.0,
+  "distance": null,
+  "notes": "End-to-end white noise, remote AEC OFF-ON-OFF-ON, local bypass",
+  "start_local": "2026-12-17T16:03:28.127864-05:00",
+  "complete": true
+}

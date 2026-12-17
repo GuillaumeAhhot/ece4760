@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "distance",
+  "duration": 60.0,
+  "distance": 1.0,
+  "notes": "Channel 11, 1m, trial 3, same connection, speakers disconnected",
+  "start_local": "2026-12-17T14:55:52.135720-05:00",
+  "complete": true
+}

@@ -1,0 +1,143 @@
+{
+  "seconds": 60.076311,
+  "role": "STA",
+  "counters": {
+    "mic": 7510,
+    "dac": 7510,
+    "rx": 3840,
+    "lost": 3669,
+    "sent": 3851,
+    "send_errors": 6,
+    "missed": 3654,
+    "drops": 0,
+    "invalid": 0,
+    "resync": 68,
+    "rx_over": 294,
+    "ring_over": 84,
+    "underruns": 32,
+    "silent": 3838,
+    "inserted": 192,
+    "repeat": 0,
+    "late": 0,
+    "jumps": 0,
+    "timeouts": 0,
+    "rediscoveries": 0,
+    "skipped": 1,
+    "jobs": 3857,
+    "overdue": 0,
+    "arrival_over": 136
+  },
+  "prefill": 6,
+  "capacity": 16,
+  "gain_shift": 2,
+  "gap_pct": 48.86136636036756,
+  "rx_pcm_kbps": 130.9055078298666,
+  "tx_pcm_kbps": 131.28049756583755,
+  "mic_hz": 16000.982483761361,
+  "dac_hz": 16000.982483761361,
+  "silent_buffer_ms": 30704,
+  "rssi_dbm": {
+    "mean": -46.69047619047619,
+    "min": -54.0,
+    "max": -42.0,
+    "p50": -47.0,
+    "p95": -42.050000000000004,
+    "p99": -42.0,
+    "sd": 2.4347493783031124,
+    "n": 42
+  },
+  "rssi_poll_us": {
+    "mean": 195876.95918367346,
+    "min": 360.0,
+    "max": 1999865.0,
+    "p50": 1246.0,
+    "p95": 1431849.5999999999,
+    "p99": 1758080.359999998,
+    "sd": 491957.8146014836,
+    "n": 49
+  },
+  "interarrival_ms": {
+    "mean": 16.220459087226573,
+    "min": 0.099,
+    "max": 2083.008,
+    "p50": 7.997,
+    "p95": 15.142799999999907,
+    "p99": 232.2886400000002,
+    "sd": 89.23826552992561,
+    "n": 3703
+  },
+  "heartbeat_ms": {
+    "mean": 326.5016902173913,
+    "min": 200.00099999999944,
+    "max": 3132.463999999999,
+    "p50": 200.0060000000019,
+    "p95": 922.7392499999979,
+    "p99": 2450.7414499999977,
+    "sd": 426.7339106342023,
+    "n": 184
+  },
+  "frames_logged": 3856,
+  "warnings": [
+    "Arrival timestamps dropped. Interval statistics include gaps.",
+    "Incomplete frame telemetry. Timing percentiles and audio use observed frames.",
+    "Missing capture slots are zero-filled in WAVs and excluded from energy statistics."
+  ],
+  "missing_audio_slots": 3655,
+  "aec_us": {
+    "mean": 2012.4216804979253,
+    "min": 35.0,
+    "max": 5718.0,
+    "p50": 1717.0,
+    "p95": 5708.0,
+    "p99": 5712.45,
+    "sd": 1175.853971957458,
+    "n": 3856
+  },
+  "ring": {
+    "mean": 10.239367219917012,
+    "min": 0.0,
+    "max": 16.0,
+    "p50": 14.0,
+    "p95": 15.0,
+    "p99": 16.0,
+    "sd": 5.176302130765452,
+    "n": 3856
+  },
+  "training_pct": 8.687759336099585,
+  "hold_pct": 2.982365145228216,
+  "trips": 28,
+  "target_gain": {
+    "mean": 0.9999346401681544,
+    "min": 0.7479724884033203,
+    "max": 1.0,
+    "p50": 1.0,
+    "p95": 1.0,
+    "p99": 1.0,
+    "sd": 0.004058103482023113,
+    "n": 3856
+  },
+  "fallback": 103,
+  "resets": 68,
+  "promotions": 30,
+  "far": {
+    "rms": 98.75570785541915,
+    "peak": 7392,
+    "near_rail_pct": 0.0
+  },
+  "near": {
+    "rms": 89.56196127197155,
+    "peak": 2559,
+    "near_rail_pct": 0.0
+  },
+  "out": {
+    "rms": 91.65870146924338,
+    "peak": 2770,
+    "near_rail_pct": 0.0
+  },
+  "active_on": {
+    "frames": 2875,
+    "near_rms": 98.8712817692562,
+    "out_rms": 101.34488290368128,
+    "reduction_db": -0.21461179631767022
+  }
+}

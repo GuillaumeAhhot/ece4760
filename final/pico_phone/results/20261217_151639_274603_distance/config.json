@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "distance",
+  "duration": 60.0,
+  "distance": 5.0,
+  "notes": "Channel 11, 5m, RSSI disabled, fresh connection",
+  "start_local": "2026-12-17T15:16:39.274917-05:00",
+  "complete": true
+}

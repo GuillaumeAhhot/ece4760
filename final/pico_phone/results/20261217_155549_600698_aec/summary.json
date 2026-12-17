@@ -1,0 +1,127 @@
+{
+  "seconds": 60.002357,
+  "role": "STA",
+  "counters": {
+    "mic": 7501,
+    "dac": 7501,
+    "rx": 7500,
+    "lost": 0,
+    "sent": 7500,
+    "send_errors": 0,
+    "missed": 0,
+    "drops": 0,
+    "invalid": 0,
+    "resync": 1,
+    "rx_over": 0,
+    "ring_over": 0,
+    "underruns": 0,
+    "silent": 0,
+    "inserted": 0,
+    "repeat": 0,
+    "late": 0,
+    "jumps": 0,
+    "timeouts": 0,
+    "rediscoveries": 0,
+    "skipped": 0,
+    "jobs": 7500,
+    "overdue": 0,
+    "arrival_over": 0
+  },
+  "prefill": 6,
+  "capacity": 16,
+  "gain_shift": 2,
+  "gap_pct": 0.0,
+  "rx_pcm_kbps": 255.98994386170529,
+  "tx_pcm_kbps": 255.98994386170529,
+  "mic_hz": 16001.50474088876,
+  "dac_hz": 16001.50474088876,
+  "silent_buffer_ms": 0,
+  "rssi_dbm": null,
+  "rssi_poll_us": null,
+  "interarrival_ms": {
+    "mean": 8.000010934791305,
+    "min": 0.121,
+    "max": 38.656,
+    "p50": 7.999,
+    "p95": 10.180399999999997,
+    "p99": 13.259279999999922,
+    "sd": 2.1877397707042356,
+    "n": 7499
+  },
+  "heartbeat_ms": {
+    "mean": 200.00785666666667,
+    "min": 200.0019999999978,
+    "max": 200.30400000000003,
+    "p50": 200.00499999999732,
+    "p95": 200.00805000000366,
+    "p99": 200.07852000000028,
+    "sd": 0.025989666963897595,
+    "n": 300
+  },
+  "frames_logged": 7500,
+  "warnings": [],
+  "missing_audio_slots": 0,
+  "aec_us": {
+    "mean": 5361.8616,
+    "min": 36.0,
+    "max": 5742.0,
+    "p50": 5710.0,
+    "p95": 5716.0,
+    "p99": 5717.0,
+    "sd": 1128.953180625946,
+    "n": 7500
+  },
+  "ring": {
+    "mean": 10.928,
+    "min": 7.0,
+    "max": 11.0,
+    "p50": 11.0,
+    "p95": 11.0,
+    "p99": 11.0,
+    "sd": 0.3328903723450109,
+    "n": 7500
+  },
+  "training_pct": 91.25333333333333,
+  "hold_pct": 0.0,
+  "trips": 0,
+  "target_gain": {
+    "mean": 0.42476643043756485,
+    "min": 0.19999998807907104,
+    "max": 1.0,
+    "p50": 0.19999998807907104,
+    "p95": 1.0,
+    "p99": 1.0,
+    "sd": 0.3383683878457061,
+    "n": 7500
+  },
+  "fallback": 44,
+  "resets": 1,
+  "promotions": 1066,
+  "far": {
+    "rms": 1010.6812990585444,
+    "peak": 6992,
+    "near_rail_pct": 0.0
+  },
+  "near": {
+    "rms": 87.41897278098921,
+    "peak": 781,
+    "near_rail_pct": 0.0
+  },
+  "out": {
+    "rms": 64.52322059408793,
+    "peak": 607,
+    "near_rail_pct": 0.0
+  },
+  "active_off": {
+    "frames": 3308,
+    "near_rms": 95.28242525592613,
+    "out_rms": 95.28242525592613,
+    "reduction_db": 0.0
+  },
+  "active_on": {
+    "frames": 4185,
+    "near_rms": 80.73586120352091,
+    "out_rms": 16.849637064060506,
+    "reduction_db": 13.59491483448059
+  }
+}

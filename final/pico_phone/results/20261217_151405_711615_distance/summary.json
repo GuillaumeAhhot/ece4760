@@ -1,0 +1,121 @@
+{
+  "seconds": 60.001642,
+  "role": "STA",
+  "counters": {
+    "mic": 7501,
+    "dac": 7501,
+    "rx": 7496,
+    "lost": 4,
+    "sent": 7500,
+    "send_errors": 0,
+    "missed": 0,
+    "drops": 0,
+    "invalid": 0,
+    "resync": 1,
+    "rx_over": 0,
+    "ring_over": 0,
+    "underruns": 0,
+    "silent": 0,
+    "inserted": 4,
+    "repeat": 0,
+    "late": 0,
+    "jumps": 0,
+    "timeouts": 0,
+    "rediscoveries": 0,
+    "skipped": 0,
+    "jobs": 7500,
+    "overdue": 0,
+    "arrival_over": 0
+  },
+  "prefill": 6,
+  "capacity": 16,
+  "gain_shift": 2,
+  "gap_pct": 0.05333333333333334,
+  "rx_pcm_kbps": 255.85646472808196,
+  "tx_pcm_kbps": 255.99299432505532,
+  "mic_hz": 16001.695420268667,
+  "dac_hz": 16001.695420268667,
+  "silent_buffer_ms": 0,
+  "rssi_dbm": null,
+  "rssi_poll_us": null,
+  "interarrival_ms": {
+    "mean": 8.004283922615075,
+    "min": 0.116,
+    "max": 49.225,
+    "p50": 7.999,
+    "p95": 10.594299999999999,
+    "p99": 14.672679999999833,
+    "sd": 2.3896801539956396,
+    "n": 7495
+  },
+  "heartbeat_ms": {
+    "mean": 200.00547333333336,
+    "min": 200.0019999999978,
+    "max": 200.07400000000075,
+    "p50": 200.00500000000002,
+    "p95": 200.00800000000396,
+    "p99": 200.0150100000005,
+    "sd": 0.004414667472099455,
+    "n": 300
+  },
+  "frames_logged": 7500,
+  "warnings": [],
+  "missing_audio_slots": 0,
+  "aec_us": {
+    "mean": 1843.5305333333333,
+    "min": 36.0,
+    "max": 5716.0,
+    "p50": 1719.0,
+    "p95": 1729.0,
+    "p99": 5710.0,
+    "sd": 689.8037328600908,
+    "n": 7500
+  },
+  "ring": {
+    "mean": 5.7944,
+    "min": 0.0,
+    "max": 6.0,
+    "p50": 6.0,
+    "p95": 6.0,
+    "p99": 6.0,
+    "sd": 0.49624789504171535,
+    "n": 7500
+  },
+  "training_pct": 3.08,
+  "hold_pct": 0.0,
+  "trips": 0,
+  "target_gain": {
+    "mean": 1.0,
+    "min": 1.0,
+    "max": 1.0,
+    "p50": 1.0,
+    "p95": 1.0,
+    "p99": 1.0,
+    "sd": 0.0,
+    "n": 7500
+  },
+  "fallback": 0,
+  "resets": 1,
+  "promotions": 0,
+  "far": {
+    "rms": 69.00672817438408,
+    "peak": 5056,
+    "near_rail_pct": 0.0
+  },
+  "near": {
+    "rms": 21.16256106015999,
+    "peak": 124,
+    "near_rail_pct": 0.0
+  },
+  "out": {
+    "rms": 21.16256106015999,
+    "peak": 124,
+    "near_rail_pct": 0.0
+  },
+  "active_on": {
+    "frames": 5343,
+    "near_rms": 21.1673871819242,
+    "out_rms": 21.1673871819242,
+    "reduction_db": 0.0
+  }
+}

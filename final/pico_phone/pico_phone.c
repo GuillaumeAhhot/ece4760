@@ -21,7 +21,7 @@
 #include "i2s_in.pio.h"
 #include "aec.h"
 
-#define USB_STREAM 1        // 0 = 1 Hz text stats, 1 = binary stream for vis.py
+#define USB_STREAM 2  // custom benchmark records
 #define GAIN_SHIFT 2
 
 #define AEC_REF_OFFSET_SAMPLES 0
@@ -75,8 +75,12 @@ static struct {
     uint32_t fallback_frames;
     uint32_t history_resets;
     uint32_t promotions;
+    uint32_t train, hold, trip, capture;
+    float gain;
 } aec_job;
 
+extern uint32_t bench_train, bench_hold, bench_trip;
+extern float bench_gain;
 static volatile uint8_t aec_state = AEC_IDLE;
 
 static void __not_in_flash_func(core1_entry)(void) {
@@ -87,6 +91,8 @@ static void __not_in_flash_func(core1_entry)(void) {
         __dmb();
 
         uint32_t t0 = time_us_32();
+        bench_train = bench_hold = bench_trip = 0;
+        bench_gain = 1.0f;
         if (!aec_job.ref_valid) {
             aec_reset_history();
             memcpy(aec_job.out, aec_job.near, sizeof(aec_job.out));
@@ -99,10 +105,12 @@ static void __not_in_flash_func(core1_entry)(void) {
         }
         aec_job.aec_us = time_us_32() - t0;
 
-#if !USB_STREAM
+        aec_job.train = bench_train;
+        aec_job.hold = bench_hold;
+        aec_job.trip = bench_trip;
+        aec_job.gain = bench_gain;
         aec_get_counts(&aec_job.fallback_frames, &aec_job.history_resets,
                        &aec_job.promotions);
-#endif
         __dmb();
         aec_state = AEC_DONE;
     }
@@ -260,13 +268,26 @@ static volatile uint32_t dac_done_us = 0;
 static volatile bool dac_has_done = false;
 static volatile uint32_t dac_meta_seq = 0;
 
+// Each counter has a single writer. Snapshot on Core 0 with IRQs masked.
+static volatile uint32_t rx_over, ring_over, underruns, silent, inserted;
+static volatile uint32_t repeat, late, seq_jump, arrival_over, arrival_count;
+static volatile uint32_t arrivals[64];
+static uint32_t sent, send_errors, timeouts, rediscoveries, usb_skip, jobs, overdue;
+static uint32_t last_stats, last_rssi, poll_us, poll_id;
+static int32_t rssi;
+static bool ever_connected;
+
 static inline int16_t dac_word_to_ref_pcm(uint16_t w) {
     int32_t code12 = (int32_t)(w & 0x0FFFu) - 2048;
     return (int16_t)(code12 * 16);
 }
 
 static void ring_push_frame(const int16_t *s) {
-    if (ring_wr - ring_rd >= RING_FRAMES) return;
+    if (ring_wr - ring_rd >= RING_FRAMES) {
+        ring_over++;
+        return;
+    }
+    if (!s) inserted++;
 
     uint32_t idx = ring_wr % RING_FRAMES;
     for (int i = 0; i < FRAME_SAMPLES; i++) {
@@ -305,6 +326,8 @@ static void dac_fill_block(int buf_idx) {
             dst[i] = DAC_MID;
             ref_dst[i] = 0;
         }
+        if (!buffering) underruns++;
+        silent++;
         buffering = true;
     }
 
@@ -444,10 +467,14 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     uint32_t me = ip4_addr_get_u32(netif_ip4_addr(netif_default));
 
     if (sender != me) {
+        if (!peer_ip && ever_connected) rediscoveries++;
+        ever_connected = true;
         peer_ip = sender;
         last_rx_us = time_us_32();
 
         if (p->tot_len == PKT_BYTES) {
+            if (arrival_count < 64) arrivals[arrival_count++] = last_rx_us;
+            else arrival_over++;
             uint16_t seq;
             pbuf_copy_partial(p, &seq, sizeof(seq), 0);
             bool play = true;
@@ -459,7 +486,11 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
                     lost += gap;
                     fill = gap > 3 ? 3 : gap;
                 } else if (gap < 0 && gap > -1000) {
+                    if (seq == prev_seq) repeat++;
+                    else late++;
                     play = false;
+                } else if (gap != 0) {
+                    seq_jump++;
                 }
             }
 
@@ -474,7 +505,7 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
                     rxq_gap[slot] = fill;
                     __dmb();
                     rxq_wr++;
-                }
+                } else rx_over++;
             }
         }
     }
@@ -488,21 +519,57 @@ static void station_join(void) {
     }
 }
 
-#if USB_STREAM
-typedef struct __attribute__((packed)) {
-    uint32_t magic;
-    uint16_t aec_us;
-    uint16_t lost;
-    uint16_t micmiss;
-    uint16_t ring;
-    int16_t far_ref[FRAME_SAMPLES];
-    int16_t near[FRAME_SAMPLES];
-    int16_t out[FRAME_SAMPLES];
-} vis_pkt_t;
+typedef struct {
+    uint32_t magic, capture, elapsed, enabled, valid, reset, train, hold, trip;
+    float gain;
+    uint32_t fallback, resets, promotions, ring;
+    int16_t audio[3][FRAME_SAMPLES];
+    uint32_t end;
+} audio_record;
 
-_Static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(vis_pkt_t),
-               "USB CDC TX buffer is too small for a visualizer packet");
-#endif
+typedef struct {
+    uint32_t magic, us, ap, connected, gain, prefill, capacity, rssi_id;
+    int32_t dbm;
+    uint32_t poll_us, mic, dac, rx, lost, sent, send_errors, missed, drops;
+    uint32_t invalid, resync, rx_over, ring_over, underruns, silent, inserted;
+    uint32_t repeat, late, jumps, timeouts, rediscoveries, skipped, jobs, overdue;
+    uint32_t arrival_over, count, arrival[64], end;
+} status_record;
+
+_Static_assert(sizeof(audio_record) == 828 && sizeof(status_record) == 400,
+               "Update benchmark.py for new record layout");
+_Static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(audio_record), "CDC TX too small");
+
+static void report_status(uint32_t missed, uint32_t drops, uint32_t invalid, uint32_t resync) {
+    uint32_t now = time_us_32();
+    if (now - last_stats < 200000u || !tud_cdc_connected()) return;
+    if (false && !is_ap && now - last_rssi >= 1000000u) {
+        last_rssi = now;
+        int32_t value = 0;
+        cyw43_arch_lwip_begin();
+        int rc = cyw43_wifi_get_rssi(&cyw43_state, &value);
+        cyw43_arch_lwip_end();
+        poll_us = time_us_32() - now;
+        rssi = rc == 0 ? value : 0;
+        poll_id++;
+    }
+    if (tud_cdc_write_available() < sizeof(status_record)) return;
+    uint32_t irq = save_and_disable_interrupts();
+    last_stats = time_us_32();
+    status_record record = {
+        0x31545350, last_stats, is_ap, peer_ip != 0, GAIN_SHIFT, PREFILL,
+        RING_FRAMES, poll_id, rssi, poll_us, mic_frames, dac_filled_blocks - 2,
+        rx_data, lost, sent, send_errors, missed, drops, invalid, resync,
+        rx_over, ring_over, underruns, silent, inserted, repeat, late, seq_jump,
+        timeouts, rediscoveries, usb_skip, jobs, overdue, arrival_over, arrival_count,
+        {0}, 0x21444e45
+    };
+    for (unsigned i = 0; i < arrival_count; i++) record.arrival[i] = arrivals[i];
+    arrival_count = 0;
+    restore_interrupts(irq);
+    tud_cdc_write(&record, sizeof(record));
+    tud_cdc_write_flush();
+}
 
 int main(void) {
     stdio_init_all();
@@ -546,18 +613,15 @@ int main(void) {
     uint32_t seen = 0, mic_missed = 0, aec_drop = 0, ref_bad = 0, ref_resync = 0;
     bool pending_discont = true;
 
-#if !USB_STREAM
-    uint32_t last_print = time_us_32(), aec_max = 0;
-    uint32_t fallback_frames = 0, history_resets = 0, promotions = 0;
-    int32_t in_peak = 0, out_peak = 0;
-#endif
 
     while (true) {
         uint32_t now_us = time_us_32();
         btn_poll(now_us);
+        report_status(mic_missed, aec_drop, ref_bad, ref_resync);
+        now_us = time_us_32();
 
         if (peer_ip != 0 && (int32_t)(now_us - last_rx_us) > LINK_TIMEOUT_US) {
-            printf("LINK DEAD, restarting discovery\n");
+            timeouts++;
             cyw43_arch_lwip_begin();
             peer_ip = 0;
             have_prev = false;
@@ -600,17 +664,6 @@ int main(void) {
             __dmb();
             const int16_t *tx_pcm = aec_job.aec_on ? aec_job.out : aec_job.near;
 
-#if !USB_STREAM
-            fallback_frames = aec_job.fallback_frames;
-            history_resets = aec_job.history_resets;
-            promotions = aec_job.promotions;
-            if (aec_job.aec_us > aec_max) aec_max = aec_job.aec_us;
-
-            for (int i = 0; i < FRAME_SAMPLES; i++) {
-                int32_t a = tx_pcm[i] < 0 ? -tx_pcm[i] : tx_pcm[i];
-                if (a > out_peak) out_peak = a;
-            }
-#endif
 
             if (peer_ip != 0) {
                 uint8_t pkt[PKT_BYTES];
@@ -624,28 +677,38 @@ int main(void) {
                 struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, PKT_BYTES, PBUF_RAM);
                 if (p) {
                     memcpy(p->payload, pkt, PKT_BYTES);
-                    udp_sendto(pcb, p, &dst, UDP_PORT);
+                    if (udp_sendto(pcb, p, &dst, UDP_PORT) == ERR_OK) sent++;
+                    else send_errors++;
                     pbuf_free(p);
-                }
+                } else send_errors++;
                 cyw43_arch_lwip_end();
             }
 
-#if USB_STREAM
-            if (tud_cdc_connected() &&
-                tud_cdc_write_available() >= sizeof(vis_pkt_t)) {
-                static vis_pkt_t vp;
-                vp.magic = 0x55AA55AAu;
-                vp.aec_us = (uint16_t)aec_job.aec_us;
-                vp.lost = (uint16_t)lost;
-                vp.micmiss = (uint16_t)mic_missed;
-                vp.ring = (uint16_t)(ring_wr - ring_rd);
-                memcpy(vp.far_ref, aec_job.far_ref, sizeof(vp.far_ref));
-                memcpy(vp.near, aec_job.near, sizeof(vp.near));
-                memcpy(vp.out, tx_pcm, sizeof(vp.out));
-                tud_cdc_write(&vp, sizeof(vp));
+            jobs++;
+            if (aec_job.aec_us >= 8000) overdue++;
+            if (tud_cdc_connected() && tud_cdc_write_available() >= sizeof(audio_record)) {
+                static audio_record frame;
+                frame.magic = 0x31464150;
+                frame.capture = aec_job.capture;
+                frame.elapsed = aec_job.aec_us;
+                frame.enabled = aec_job.aec_on;
+                frame.valid = aec_job.ref_valid;
+                frame.reset = aec_job.discontinuous;
+                frame.train = aec_job.train;
+                frame.hold = aec_job.hold;
+                frame.trip = aec_job.trip;
+                frame.gain = aec_job.gain;
+                frame.fallback = aec_job.fallback_frames;
+                frame.resets = aec_job.history_resets;
+                frame.promotions = aec_job.promotions;
+                frame.ring = ring_wr - ring_rd;
+                memcpy(frame.audio[0], aec_job.far_ref, sizeof(frame.audio[0]));
+                memcpy(frame.audio[1], aec_job.near, sizeof(frame.audio[1]));
+                memcpy(frame.audio[2], tx_pcm, sizeof(frame.audio[2]));
+                frame.end = 0x21444e45;
+                if (tud_cdc_write(&frame, sizeof(frame)) != sizeof(frame)) usb_skip++;
                 tud_cdc_write_flush();
-            }
-#endif
+            } else usb_skip++;
             __dmb();
             aec_state = AEC_IDLE;
         }
@@ -685,10 +748,6 @@ int main(void) {
                         int32_t s24 = ((int32_t)((uint32_t)b[i] << 1)) >> 8;
                         int32_t v = mic_highpass(s24 >> 8);
                         aec_job.near[i] = (int16_t)v;
-#if !USB_STREAM
-                        int32_t a = v < 0 ? -v : v;
-                        if (a > in_peak) in_peak = a;
-#endif
                     }
 
                     if ((uint32_t)(mic_frames - n) >= 2u) {
@@ -708,6 +767,7 @@ int main(void) {
                         ref_resync++;
                     }
 
+                    aec_job.capture = n;
                     aec_job.seq = (uint16_t)n;
                     aec_job.aec_on = aec_enabled;
                     aec_job.ref_valid = ref_ok;
@@ -727,25 +787,5 @@ int main(void) {
             }
         }
 
-#if !USB_STREAM
-        if (now_us - last_print >= 1000000u) {
-            last_print = now_us;
-            printf("S rx=%lu lost=%lu ring=%lu micmiss=%lu aecdrop=%lu "
-                   "refbad=%lu refresync=%lu aec_on=%d in=%ld out=%ld aec=%lu\n",
-                   (unsigned long)rx_data, (unsigned long)lost,
-                   (unsigned long)(ring_wr - ring_rd), (unsigned long)mic_missed,
-                   (unsigned long)aec_drop, (unsigned long)ref_bad,
-                   (unsigned long)ref_resync, aec_enabled ? 1 : 0,
-                   (long)in_peak, (long)out_peak, (unsigned long)aec_max);
-
-            printf("AEC fallback_frames=%lu resets=%lu promotions=%lu\n",
-                   (unsigned long)fallback_frames, (unsigned long)history_resets,
-                   (unsigned long)promotions);
-
-            in_peak = 0;
-            out_peak = 0;
-            aec_max = 0;
-        }
-#endif
     }
 }

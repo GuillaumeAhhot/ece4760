@@ -1,0 +1,9 @@
+{
+  "port": "COM9",
+  "test": "speech",
+  "duration": 40.0,
+  "distance": null,
+  "notes": "Prerecorded speech repeat, increased source volume, local AEC OFF then ON, remote AEC OFF",
+  "start_local": "2026-12-17T16:16:48.921647-05:00",
+  "complete": true
+}
