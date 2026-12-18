@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define TAPS  256
-#define FRAME 128
+#define TAPS      256
+#define FRAME     128
 #define GAIN_STEP (1.0f / 64.0f)
 
 static float history[2 * TAPS];
@@ -21,13 +21,13 @@ static unsigned hold_frames;
 static unsigned better_frames;
 static unsigned worse_frames;
 
-// Benchmark telemetry accessed by pico_phone.c.
+// Per-frame telemetry read by Core 0 after Core 1 finishes a job.
 uint32_t bench_train;
 uint32_t bench_hold;
 uint32_t bench_trip;
 float bench_gain;
 
-// Written and read on Core 1. Core 0 gets a snapshot through aec_job.
+// Counters owned by Core 1; Core 0 reads snapshots via aec_job.
 static uint32_t fallback_frames;
 static uint32_t history_resets;
 static uint32_t promotions;
@@ -89,7 +89,6 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
         int count = n - base;
         if (count > FRAME) count = FRAME;
 
-        // Reset per-frame benchmark telemetry.
         bench_train = 0;
         bench_hold = 0;
         bench_trip = 0;
@@ -97,16 +96,14 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
 
         float far_peak = 0.0f;
         float mic_peak = 0.0f;
-
         for (int i = 0; i < count; i++) {
             float f = magnitude((float)far_end[base + i]);
             float m = magnitude((float)near_end[base + i]);
-
             if (f > far_peak) far_peak = f;
             if (m > mic_peak) mic_peak = m;
         }
 
-        // After a gap, refill the delay line before using learned weights.
+        // Refill the delay line after a discontinuity before filtering.
         if (history_filled < TAPS) {
             for (int i = 0; i < count; i++) {
                 float sample = (float)far_end[base + i];
@@ -122,34 +119,27 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
             better_frames = 0;
             worse_frames = 0;
 
-            memcpy(out + base, near_end + base,
-                   (size_t)count * sizeof(*out));
+            memcpy(out + base, near_end + base, (size_t)count * sizeof(*out));
             continue;
         }
 
         float ref_peak = far_peak > previous_far_peak
                        ? far_peak : previous_far_peak;
-
         previous_far_peak = far_peak;
 
-        // Freeze adaptation during suspected double-talk or clipping.
-        if ((ref_peak > 300.0f &&
-             mic_peak > 1.5f * ref_peak + 256.0f) ||
+        // Hold adaptation during double-talk or near-clipping mic input.
+        if ((ref_peak > 300.0f && mic_peak > 1.5f * ref_peak + 256.0f) ||
             mic_peak >= 32000.0f) {
             hold_frames = 15;
             bench_trip = 1;
         }
 
         int train = hold_frames == 0 && ref_peak > 300.0f;
-
-        // Record adaptation and double-talk hold activity.
         bench_train = train;
         bench_hold = hold_frames != 0;
-
         if (hold_frames) hold_frames--;
 
         float power = 0.0f;
-
         for (int k = 0; k < TAPS; k++) {
             float v = history[head + k];
             power += v * v;
@@ -165,7 +155,6 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
 
             head = (head - 1u) & (TAPS - 1u);
             float old = history[head];
-
             history[head] = sample;
             history[head + TAPS] = sample;
 
@@ -174,68 +163,49 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
 
             const float *x = &history[head];
             float estimate = 0.0f;
-
-            // Estimate echo using the active filter.
             for (int k = 0; k < TAPS; k++) {
                 estimate += active[k] * x[k];
             }
 
             frame_estimate[i] = estimate;
-
             float residual = mic - estimate;
             mic_energy += mic * mic;
             active_energy += residual * residual;
 
-            // Update the candidate filter using leaky NLMS.
+            // Update candidate (shadow) filter with leaky NLMS.
             if (train) {
                 float trial = 0.0f;
-
                 for (int k = 0; k < TAPS; k++) {
                     trial += candidate[k] * x[k];
                 }
 
                 float err = mic - trial;
                 candidate_energy += err * err;
-
                 float step = 0.10f * err / (power + 4194304.0f);
 
                 for (int k = 0; k < TAPS; k++) {
-                    candidate[k] = 0.99999f * candidate[k]
-                                 + step * x[k];
+                    candidate[k] = 0.99999f * candidate[k] + step * x[k];
                 }
             }
         }
 
-        // Reduce cancellation if the active filter adds excessive energy.
+        // Fall back toward raw mic if active filter increases energy.
         float floor_energy = (float)count * 32.0f * 32.0f;
-
-        int fallback = active_energy > 1.5f * mic_energy
-                                      + floor_energy;
-
+        int fallback = active_energy > 1.5f * mic_energy + floor_energy;
         if (fallback) fallback_frames++;
 
-        // Suppress residual echo when cancellation confidence is high.
+        // Residual echo suppression based on fraction of mic energy removed.
         float suppress_target = 1.0f;
-
-        if (train && !fallback &&
-            mic_energy > (float)count * 48.0f * 48.0f) {
-
-            float removed_fraction =
-                1.0f - active_energy / (mic_energy + 1.0f);
-
-            float confidence =
-                (removed_fraction - 0.20f) / 0.55f;
-
+        if (train && !fallback && mic_energy > (float)count * 48.0f * 48.0f) {
+            float removed_fraction = 1.0f - active_energy / (mic_energy + 1.0f);
+            float confidence = (removed_fraction - 0.20f) / 0.55f;
             if (confidence < 0.0f) confidence = 0.0f;
             if (confidence > 1.0f) confidence = 1.0f;
-
             suppress_target = 1.0f - 0.80f * confidence;
         }
 
-        // Ramp both gains to avoid a step at the frame boundary.
-        float suppress_step =
-            (suppress_target - suppress_gain) / (float)count;
-
+        // Ramp gains across the frame to avoid boundary clicks.
+        float suppress_step = (suppress_target - suppress_gain) / (float)count;
         float target_gain = fallback ? 0.0f : 1.0f;
 
         for (int i = 0; i < count; i++) {
@@ -247,14 +217,11 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
 
             float residual = (float)near_end[base + i]
                            - correction_gain * frame_estimate[i];
-
             suppress_gain += suppress_step;
             out[base + i] = pcm16(suppress_gain * residual);
         }
 
         suppress_gain = suppress_target;
-
-        // Record final residual suppression gain.
         bench_gain = suppress_target;
 
         if (!train) {
@@ -263,24 +230,20 @@ void __not_in_flash_func(aec_process)(const int16_t *far_end,
             continue;
         }
 
-        // Compare active and candidate filter performance.
+        // Promote candidate after 3 consecutive wins; reset after 3 losses.
         float promotion_floor = (float)count * 12.0f * 12.0f;
-
-        if (candidate_energy + promotion_floor <
-            0.92f * active_energy) {
+        if (candidate_energy + promotion_floor < 0.92f * active_energy) {
             better_frames++;
         } else {
             better_frames = 0;
         }
 
-        if (candidate_energy >
-            2.0f * active_energy + floor_energy) {
+        if (candidate_energy > 2.0f * active_energy + floor_energy) {
             worse_frames++;
         } else {
             worse_frames = 0;
         }
 
-        // Promote a consistently better candidate.
         if (better_frames >= 3) {
             memcpy(active, candidate, sizeof(active));
             better_frames = 0;

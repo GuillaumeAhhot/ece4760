@@ -1,6 +1,6 @@
 // pico_phone.c: full-duplex WiFi speakerphone.
-// Core 0 handles WiFi and DMA. Core 1 handles AEC.
-// GPIO5 jumpered to 3V3 selects access point mode.
+// Core 0 handles WiFi and DMA; Core 1 handles AEC.
+// GPIO5 pulled high selects access point mode.
 
 #include <stdio.h>
 #include <string.h>
@@ -21,11 +21,11 @@
 #include "i2s_in.pio.h"
 #include "aec.h"
 
-#define USB_STREAM 2  // custom benchmark records
+#define USB_STREAM 2 // binary telemetry records
 #define GAIN_SHIFT 2
 
 #define AEC_REF_OFFSET_SAMPLES 0
-#define REF_JITTER_TOL_SAMPLES 8  // +/-500 us at 16 kHz
+#define REF_JITTER_TOL_SAMPLES 8 // +/-500 us at 16 kHz
 
 #define WIFI_SSID "picow_audio"
 #define WIFI_PASS "password123"
@@ -60,7 +60,7 @@ _Static_assert(PIN_SCK == PIN_WS + 1,
 #define LINK_TIMEOUT_US 3000000
 #define PKT_BYTES       (sizeof(uint16_t) + FRAME_SAMPLES * sizeof(int16_t))
 
-// Core 0 submits one frame at a time and retires it before reusing aec_job.
+// Single-slot handoff between Core 0 and Core 1.
 enum { AEC_IDLE = 0, AEC_BUSY = 1, AEC_DONE = 2 };
 
 static struct {
@@ -93,6 +93,7 @@ static void __not_in_flash_func(core1_entry)(void) {
         uint32_t t0 = time_us_32();
         bench_train = bench_hold = bench_trip = 0;
         bench_gain = 1.0f;
+
         if (!aec_job.ref_valid) {
             aec_reset_history();
             memcpy(aec_job.out, aec_job.near, sizeof(aec_job.out));
@@ -123,7 +124,7 @@ static uint16_t prev_seq;
 static dhcp_server_t dhcp;
 static bool is_ap;
 
-// The button selects which samples this board sends to the other board.
+// Button toggles whether processed or raw mic audio is transmitted.
 static bool aec_enabled = true;
 static bool btn_stable = false;
 static bool btn_raw = false;
@@ -172,7 +173,7 @@ static volatile uint32_t mic_frames = 0;
 static volatile uint32_t mic_last_end_us = 0;
 static volatile uint32_t mic_meta_seq = 0;
 
-// 150 Hz Butterworth high-pass at 16 kHz. State carries across mic frames.
+// 150 Hz 2nd-order Butterworth high-pass at 16 kHz.
 _Static_assert(FS_HZ == 16000, "Recalculate mic HPF coefficients for this rate");
 
 static float mic_hp_z1;
@@ -249,7 +250,7 @@ static void mic_init(void) {
     pio_sm_set_enabled(pio, sm, true);
 }
 
-// Received PCM is converted to DAC words before entering the playback ring.
+// Playback queues and DAC reference history.
 static int16_t rxq[RXQ][FRAME_SAMPLES];
 static uint8_t rxq_gap[RXQ];
 static volatile uint32_t rxq_wr = 0, rxq_rd = 0;
@@ -268,7 +269,7 @@ static volatile uint32_t dac_done_us = 0;
 static volatile bool dac_has_done = false;
 static volatile uint32_t dac_meta_seq = 0;
 
-// Each counter has a single writer. Snapshot on Core 0 with IRQs masked.
+// Telemetry counters (snapshotted on Core 0 with IRQs masked).
 static volatile uint32_t rx_over, ring_over, underruns, silent, inserted;
 static volatile uint32_t repeat, late, seq_jump, arrival_over, arrival_count;
 static volatile uint32_t arrivals[64];
@@ -388,7 +389,7 @@ static void dac_init(void) {
     dma_channel_start(dch[0]);
 }
 
-// Align each mic frame to the corresponding window in DAC playback history.
+// Reconstruct the 128-sample DAC reference window aligned to a mic frame.
 static bool ref_locked = false;
 static int64_t ref_expected_start = 0;
 
@@ -432,8 +433,7 @@ static bool ref_snapshot_build(uint32_t mic_end_us, bool force_reanchor,
 
         int64_t max_valid = (int64_t)filled_blk * FRAME_SAMPLES;
         int64_t min_valid = (filled_blk > (REF_HIST_BLOCKS - 1u))
-                          ? (int64_t)(filled_blk - (REF_HIST_BLOCKS - 1u))
-                            * FRAME_SAMPLES
+                          ? (int64_t)(filled_blk - (REF_HIST_BLOCKS - 1u)) * FRAME_SAMPLES
                           : 0;
         if (start_sample < min_valid || start_sample + FRAME_SAMPLES > max_valid) {
             return false;
@@ -473,8 +473,12 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         last_rx_us = time_us_32();
 
         if (p->tot_len == PKT_BYTES) {
-            if (arrival_count < 64) arrivals[arrival_count++] = last_rx_us;
-            else arrival_over++;
+            if (arrival_count < 64) {
+                arrivals[arrival_count++] = last_rx_us;
+            } else {
+                arrival_over++;
+            }
+
             uint16_t seq;
             pbuf_copy_partial(p, &seq, sizeof(seq), 0);
             bool play = true;
@@ -486,8 +490,11 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
                     lost += gap;
                     fill = gap > 3 ? 3 : gap;
                 } else if (gap < 0 && gap > -1000) {
-                    if (seq == prev_seq) repeat++;
-                    else late++;
+                    if (seq == prev_seq) {
+                        repeat++;
+                    } else {
+                        late++;
+                    }
                     play = false;
                 } else if (gap != 0) {
                     seq_jump++;
@@ -505,7 +512,9 @@ static void recv_cb(void *arg, struct udp_pcb *pcb, struct pbuf *p,
                     rxq_gap[slot] = fill;
                     __dmb();
                     rxq_wr++;
-                } else rx_over++;
+                } else {
+                    rx_over++;
+                }
             }
         }
     }
@@ -538,11 +547,15 @@ typedef struct {
 
 _Static_assert(sizeof(audio_record) == 828 && sizeof(status_record) == 400,
                "Update benchmark.py for new record layout");
-_Static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(audio_record), "CDC TX too small");
+_Static_assert(CFG_TUD_CDC_TX_BUFSIZE >= sizeof(audio_record),
+               "CDC TX buffer too small");
 
-static void report_status(uint32_t missed, uint32_t drops, uint32_t invalid, uint32_t resync) {
+static void report_status(uint32_t missed, uint32_t drops,
+                          uint32_t invalid, uint32_t resync) {
     uint32_t now = time_us_32();
     if (now - last_stats < 200000u || !tud_cdc_connected()) return;
+
+    // RSSI polling disabled by default to avoid long-range stalls.
     if (false && !is_ap && now - last_rssi >= 1000000u) {
         last_rssi = now;
         int32_t value = 0;
@@ -553,7 +566,9 @@ static void report_status(uint32_t missed, uint32_t drops, uint32_t invalid, uin
         rssi = rc == 0 ? value : 0;
         poll_id++;
     }
+
     if (tud_cdc_write_available() < sizeof(status_record)) return;
+
     uint32_t irq = save_and_disable_interrupts();
     last_stats = time_us_32();
     status_record record = {
@@ -561,12 +576,15 @@ static void report_status(uint32_t missed, uint32_t drops, uint32_t invalid, uin
         RING_FRAMES, poll_id, rssi, poll_us, mic_frames, dac_filled_blocks - 2,
         rx_data, lost, sent, send_errors, missed, drops, invalid, resync,
         rx_over, ring_over, underruns, silent, inserted, repeat, late, seq_jump,
-        timeouts, rediscoveries, usb_skip, jobs, overdue, arrival_over, arrival_count,
-        {0}, 0x21444e45
+        timeouts, rediscoveries, usb_skip, jobs, overdue, arrival_over,
+        arrival_count, {0}, 0x21444e45
     };
-    for (unsigned i = 0; i < arrival_count; i++) record.arrival[i] = arrivals[i];
+    for (unsigned i = 0; i < arrival_count; i++) {
+        record.arrival[i] = arrivals[i];
+    }
     arrival_count = 0;
     restore_interrupts(irq);
+
     tud_cdc_write(&record, sizeof(record));
     tud_cdc_write_flush();
 }
@@ -613,7 +631,6 @@ int main(void) {
     uint32_t seen = 0, mic_missed = 0, aec_drop = 0, ref_bad = 0, ref_resync = 0;
     bool pending_discont = true;
 
-
     while (true) {
         uint32_t now_us = time_us_32();
         btn_poll(now_us);
@@ -648,7 +665,7 @@ int main(void) {
             cyw43_arch_lwip_end();
         }
 
-        // Drain received frames into the playback ring.
+        // Drain received UDP frames into the DAC playback ring.
         while (rxq_rd != rxq_wr) {
             uint32_t slot = rxq_rd % RXQ;
             for (int k = 0; k < rxq_gap[slot]; k++) {
@@ -659,11 +676,10 @@ int main(void) {
             rxq_rd++;
         }
 
-        // Retire the completed job before submitting another mic frame.
+        // Retire completed AEC job and transmit UDP frame.
         if (aec_state == AEC_DONE) {
             __dmb();
             const int16_t *tx_pcm = aec_job.aec_on ? aec_job.out : aec_job.near;
-
 
             if (peer_ip != 0) {
                 uint8_t pkt[PKT_BYTES];
@@ -677,16 +693,23 @@ int main(void) {
                 struct pbuf *p = pbuf_alloc(PBUF_TRANSPORT, PKT_BYTES, PBUF_RAM);
                 if (p) {
                     memcpy(p->payload, pkt, PKT_BYTES);
-                    if (udp_sendto(pcb, p, &dst, UDP_PORT) == ERR_OK) sent++;
-                    else send_errors++;
+                    if (udp_sendto(pcb, p, &dst, UDP_PORT) == ERR_OK) {
+                        sent++;
+                    } else {
+                        send_errors++;
+                    }
                     pbuf_free(p);
-                } else send_errors++;
+                } else {
+                    send_errors++;
+                }
                 cyw43_arch_lwip_end();
             }
 
             jobs++;
             if (aec_job.aec_us >= 8000) overdue++;
-            if (tud_cdc_connected() && tud_cdc_write_available() >= sizeof(audio_record)) {
+
+            if (tud_cdc_connected() &&
+                tud_cdc_write_available() >= sizeof(audio_record)) {
                 static audio_record frame;
                 frame.magic = 0x31464150;
                 frame.capture = aec_job.capture;
@@ -706,14 +729,19 @@ int main(void) {
                 memcpy(frame.audio[1], aec_job.near, sizeof(frame.audio[1]));
                 memcpy(frame.audio[2], tx_pcm, sizeof(frame.audio[2]));
                 frame.end = 0x21444e45;
-                if (tud_cdc_write(&frame, sizeof(frame)) != sizeof(frame)) usb_skip++;
+                if (tud_cdc_write(&frame, sizeof(frame)) != sizeof(frame)) {
+                    usb_skip++;
+                }
                 tud_cdc_write_flush();
-            } else usb_skip++;
+            } else {
+                usb_skip++;
+            }
+
             __dmb();
             aec_state = AEC_IDLE;
         }
 
-        // Read a consistent mic frame number and completion timestamp.
+        // Snapshot mic frame index and completion timestamp without masking IRQs.
         uint32_t n = 0, mic_end_us = 0;
         bool have_mic = false;
         for (int tries = 0; tries < 3; tries++) {
@@ -786,6 +814,5 @@ int main(void) {
                 pending_discont = true;
             }
         }
-
     }
 }

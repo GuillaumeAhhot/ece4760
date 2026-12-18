@@ -57,7 +57,6 @@
             <li><a href="#audio-tradeoffs" class="sub">Audio Acquisition</a></li>
             <li><a href="#network-tradeoffs" class="sub">Wireless Communication</a></li>
             <li><a href="#processing-tradeoffs" class="sub">Signal Processing</a></li>
-            <li><a href="#patents">Intellectual Property</a></li>
         </ul>
     </aside>
 
@@ -598,7 +597,7 @@
             each containing a Raspberry Pi Pico 2 W, an INMP441
             digital microphone, an MCP4822 digital-to-analog
             converter, and a powered speaker. Both devices run
-            the same firmware. A jumper connected to GPIO 22
+            the same firmware. A jumper connected to GPIO 5
             determines which device operates as the WiFi access
             point and which operates as the station.
         </p>
@@ -892,40 +891,6 @@
             cores allowed us to implement the filter without
             manually managing the scaling and overflow associated
             with a fixed-point implementation.
-        </p>
-
-        <h2 id="patents">Patents, Copyrights, and Trademarks</h2>
-
-        <p>
-            Acoustic echo cancellation is an established area of
-            digital signal processing with numerous commercial
-            applications and existing patents. For example,
-            <a href="https://patents.google.com/patent/US20260303727A1/en"
-               target="_blank" rel="noopener">US20260303727A1</a>
-            describes a method of double-talk detection for
-            acoustic echo cancellation. Our implementation uses
-            established adaptive filtering techniques, and we
-            make no claim of novelty regarding the underlying
-            NLMS algorithm.
-        </p>
-
-        <p>
-            We developed our application firmware using the
-            Raspberry Pi Pico C/C++ SDK and the lwIP networking
-            stack. These software components are distributed
-            under their respective licenses and remain subject
-            to their original copyright notices. The previous
-            ECE 4760 wireless audio transceiver project was
-            referenced as related work, and no application code
-            was copied from that project.
-        </p>
-
-        <p>
-            Raspberry Pi is a trademark of Raspberry Pi Ltd.,
-            and Wi-Fi is a registered trademark of the Wi-Fi
-            Alliance. These names are used throughout this
-            report to identify the hardware and wireless
-            technology used in our project.
         </p>
 
         <nav class="section-footer-nav" aria-label="Section navigation">

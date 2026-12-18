@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Appendix &middot; pico_phone</title>
+    <title>Appendix · pico_phone</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
@@ -18,7 +18,7 @@
         <li><a href="high_level_design.html">High Level Design</a></li>
         <li><a href="hardware.html">Hardware</a></li>
         <li>
-            <span>Software <span class="caret">&#9662;</span></span>
+            <span>Software <span class="caret">▾</span></span>
             <ul class="topnav-dropdown">
                 <li><a href="audio_io.html">Audio I/O</a></li>
                 <li><a href="networking.html">Networking</a></li>
@@ -26,7 +26,7 @@
             </ul>
         </li>
         <li>
-            <span>Results <span class="caret">&#9662;</span></span>
+            <span>Results <span class="caret">▾</span></span>
             <ul class="topnav-dropdown">
                 <li><a href="performance.html">System Performance</a></li>
                 <li><a href="aec_results.html">Echo Cancellation Results</a></li>
@@ -57,52 +57,151 @@
             <h1>Appendix</h1>
         </header>
 
-
-
         <h2 id="permissions">Appendix A: Permissions</h2>
-        <div class="todo">
-            REQUIRED, losing 5 points each if missing. Keep exactly one sentence from each pair:
-            <ul>
-                <li>"The group approves this report for inclusion on the course website." / "The group does not approve this report for inclusion on the course website."</li>
-                <li>"The group approves the video for inclusion on the course youtube channel." / "The group does not approve the video for inclusion on the course youtube channel."</li>
-            </ul>
-        </div>
+        <ul>
+            <li>The group approves this report for inclusion on the course website.</li>
+            <li>The group approves the video for inclusion on the course YouTube channel.</li>
+        </ul>
+
         <h2 id="code">Appendix B: Program Listings</h2>
-        <div class="todo">
-            Copy sources into <code>code/</code> and link each, plus embed the main ones in &lt;pre&gt;&lt;code&gt;: <code>pico_phone.c</code>, <code>aec.c</code>, <code>aec.h</code>, <code>i2s_in.pio</code>, <code>CMakeLists.txt</code>, <code>lwipopts.h</code>, <code>vis.py</code>, <code>wlog.py</code>. Mark <code>dhcpserver.c/.h</code> as third party. Rubric says commented code: check comments are good enough.
-        </div>
-        <h2 id="schematic-appendix">Appendix C: Schematic</h2>
-        <div class="todo todo-figure">FIGURE: <code>figures/schematic.png</code><br>Same schematic as the Hardware page, full size.</div>
-        <h2 id="tasks">Appendix D: Task Breakdown</h2>
+        <p>
+            Complete source code is available in the project
+            <a href="TODO_GITHUB_URL">GitHub repository</a> and archived in the
+            <code>code/</code> directory below. Table 17 summarizes each file in the firmware and
+            host tooling suite.
+        </p>
+
         <table>
-            <caption>Work split. TODO: fill.</caption>
-            <thead><tr><th>Member</th><th>Tasks</th></tr></thead>
+            <caption>
+                Table 17. Firmware, configuration, and host analysis source files.
+            </caption>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Origin</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
             <tbody>
-                <tr><td>Guillaume Ah-Hot (gaa59)</td><td>TODO</td></tr>
-                <tr><td>Aariv Mody (aam325)</td><td>TODO</td></tr>
-                <tr><td>Both</td><td>TODO</td></tr>
+                <tr>
+                    <td><a href="../code/pico_phone.c"><code>pico_phone.c</code></a></td>
+                    <td>Original</td>
+                    <td>Main firmware: WiFi AP/STA setup, UDP transport, PIO/DMA audio I/O, playback reference alignment, Core 1 handoff, and USB telemetry.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/aec.c"><code>aec.c</code></a></td>
+                    <td>Original</td>
+                    <td>256-tap dual-filter NLMS echo canceller, double-talk detector, fallback gain ramping, and residual echo suppressor.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/aec.h"><code>aec.h</code></a></td>
+                    <td>Original</td>
+                    <td>Public interface for the Core 1 acoustic echo canceller module.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/i2s_in.pio"><code>i2s_in.pio</code></a></td>
+                    <td>Original</td>
+                    <td>PIO state machine generating SCK/WS clocks and sampling 32-bit left-channel I2S words from the INMP441.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/CMakeLists.txt"><code>CMakeLists.txt</code></a></td>
+                    <td>Original</td>
+                    <td>Pico SDK CMake build configuration, USB CDC buffer sizing, and library links.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/lwipopts.h"><code>lwipopts.h</code></a></td>
+                    <td>Original</td>
+                    <td>lwIP stack configuration for bare-metal UDP/IPv4 and DHCP operation.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/vis_bench.py"><code>vis_bench.py</code></a></td>
+                    <td>Original</td>
+                    <td>Live PyQtGraph serial monitor displaying reference, microphone, transmitted audio, and real-time ERLE.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/benchmark.py"><code>benchmark.py</code></a></td>
+                    <td>Original</td>
+                    <td>Binary USB telemetry logger, WAV exporter, and per-run metric analyzer.</td>
+                </tr>
+                <tr>
+                    <td><a href="../code/dhcpserver/dhcpserver.c"><code>dhcpserver.c</code></a>, <a href="../code/dhcpserver/dhcpserver.h"><code>dhcpserver.h</code></a></td>
+                    <td>Third-party (MIT)</td>
+                    <td>DHCPv4 server from MicroPython / <code>pico-examples</code> (Copyright 2018–2019 Damien P. George) used on the AP node.</td>
+                </tr>
             </tbody>
         </table>
+
+       
+        <h2 id="schematic-appendix">Appendix C: Schematic</h2>
+        <p>
+            Figure 23 reproduces the full-size circuit schematic for a single speakerphone node
+            (identical for both AP and STA units, aside from the GPIO 5 role jumper).
+        </p>
+
+        <figure class="figure figure-zoomable">
+            <a href="#zoom-schematic-appendix">
+                <img src="../figures/schematic.png"
+                     alt="Full-size circuit schematic of one speakerphone node showing the Raspberry Pi Pico 2 W, INMP441 microphone, MCP4822 DAC, push button, and powered speaker connections.">
+            </a>
+            <figcaption>
+                Figure 23. Full-size circuit schematic for one speakerphone node.
+            </figcaption>
+        </figure>
+        <div class="zoom-overlay" id="zoom-schematic-appendix">
+            <a href="#_">
+                <img src="../figures/schematic.png" alt="Enlarged speakerphone circuit schematic.">
+            </a>
+        </div>
+
+        <h2 id="tasks">Appendix D: Task Breakdown</h2>
+        <table>
+            <caption>
+                Table 18. Individual and shared project contributions.
+            </caption>
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Tasks</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Guillaume Ah-Hot (gaa59)</td>
+                    <td>Core firmware architecture, WiFi AP/STA networking, UDP audio transport, peer discovery, and wireless benchmarking.</td>
+                </tr>
+                <tr>
+                    <td>Aariv Mody (aam325)</td>
+                    <td>Hardware design and breadboard/circuit assembly, acoustic echo cancellation algorithm design, Core 1 AEC implementation, and tuning.</td>
+                </tr>
+                <tr>
+                    <td>Both</td>
+                    <td>System integration, end-to-end testing, lab demonstrations, and project report website.</td>
+                </tr>
+            </tbody>
+        </table>
+
         <h2 id="references">References</h2>
-        <div class="todo">
-            Four groups, each a list of links.
-        </div>
+
         <h3 id="ref-datasheets">Data Sheets</h3>
-        <div class="todo">
-            RP2350, Pico 2 W, CYW43439, INMP441, MCP4822, speaker.
-        </div>
+        <ul>
+            <li><a href="https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf" target="_blank" rel="noopener">RP2350 Datasheet</a>, Raspberry Pi Ltd.</li>
+            <li><a href="https://datasheets.raspberrypi.com/picow/pico-2-w-datasheet.pdf" target="_blank" rel="noopener">Raspberry Pi Pico 2 W Datasheet</a>, Raspberry Pi Ltd.</li>
+            <li><a href="https://www.infineon.com/dgdl/Infineon-CYW43439-Single-Chip-IEEE-802.11-b-g-n-MAC-PHY-Radio-with-Integrated-Bluetooth-5.2-DataSheet-v03_00-EN.pdf" target="_blank" rel="noopener">CYW43439 Wireless Connectivity Datasheet</a>, Infineon Technologies.</li>
+            <li><a href="https://invensense.tdk.com/wp-content/uploads/2015/02/INMP441.pdf" target="_blank" rel="noopener">INMP441 Omnidirectional Microphone with Bottom Port and I2S Digital Output Datasheet</a>, InvenSense / TDK.</li>
+            <li><a href="https://ww1.microchip.com/downloads/en/DeviceDoc/20002249B.pdf" target="_blank" rel="noopener">MCP4802/4812/4822 8/10/12-Bit Dual Voltage Output DAC with SPI Interface Datasheet</a>, Microchip Technology.</li>
+        </ul>
+
         <h3 id="ref-vendor">Vendor Sites</h3>
-        <div class="todo">
-            Raspberry Pi docs, Pico SDK docs, where mics were bought.
-        </div>
+        <ul>
+            <li><a href="https://www.raspberrypi.com/documentation/microcontrollers/c_sdk.html" target="_blank" rel="noopener">Raspberry Pi Pico C/C++ SDK Documentation</a>, Raspberry Pi Ltd.</li>
+            <li><a href="https://www.nongnu.org/lwip/" target="_blank" rel="noopener">lwIP: A Lightweight TCP/IP Stack</a>.</li>
+        </ul>
+
         <h3 id="ref-code">Borrowed Code and Designs</h3>
-        <div class="todo">
-            pico-examples (dhcpserver, UDP), Hunter's course demos, Walkie Talkies report.
-        </div>
-        <h3 id="ref-background">Background Reading</h3>
-        <div class="todo">
-            NLMS/AEC references (Haykin, Benesty, Speex), ITU-T G.168, any papers on shadow filters or Geigel DTD.
-        </div>
+        <ul>
+            <li><a href="https://github.com/raspberrypi/pico-examples/tree/master/pico_w/wifi/access_point/dhcpserver" target="_blank" rel="noopener">MicroPython DHCP Server (<code>dhcpserver.c</code> / <code>dhcpserver.h</code>)</a>, Damien P. George, MIT License, via <code>pico-examples</code>.</li>
+            <li>ECE 4760 Lab 1 MCP4822 SPI DAC setup code (adapted from our own prior coursework).</li>
+        </ul>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
             <a href="conclusions.html">
@@ -113,8 +212,9 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
-    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+    ECE 4760, Fall 2026  ·  Cornell University
+     · 
+    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 <script>
 window.MathJax = {
