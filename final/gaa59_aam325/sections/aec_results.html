@@ -44,6 +44,7 @@
             <li><a href="#waveforms">Time-Domain Waveforms</a></li>
             <li><a href="#spectrograms">Spectrograms</a></li>
             <li><a href="#erle-results">ERLE</a></li>
+            <li><a href="#speech-return">End-to-End Speech Return</a></li>
             <li><a href="#dtd-results">Double-Talk Behavior</a></li>
             <li><a href="#ab-test">AEC On/Off Comparison</a></li>
             <li><a href="#limitations">Limitations</a></li>
@@ -88,6 +89,11 @@
                     <td>Prerecorded speech (narration)</td>
                     <td>11.31 dB sustained (5.96 dB pooled)</td>
                     <td>Sustained narration over 26 to 32 s</td>
+                </tr>
+                <tr>
+                    <td>End-to-end speech return</td>
+                    <td>12.03 dB (93.7% power reduction)</td>
+                    <td>Aligned 7 s narration across two boards, remote AEC ON vs. OFF (0% gaps)</td>
                 </tr>
                 <tr>
                     <td>Double-talk: remote only</td>
@@ -230,13 +236,51 @@
             </a>
         </div>
 
+        <h2 id="speech-return">End-to-End Speech Return</h2>
+        <p>
+            To measure what the caller actually hears back across the full wireless link, we
+            transmitted the same prerecorded narration twice from the local board (zero packet
+            gaps in both runs) with remote AEC toggled OFF and ON. Aligning the two 7 s windows
+            via cross-correlation and compensating for the 266.9 ms round-trip delay yields
+            <strong>12.03 dB</strong> of gain-normalized end-to-end echo reduction
+            (approximately 93.7% less returned signal power).
+        </p>
+        <p>
+            As shown in Figure 20, the transmitted speech envelopes matched closely between runs
+            (213.61 RMS counts with remote AEC OFF vs. 212.51 with remote AEC ON, a 0.05 dB
+            difference), while the returning audio dropped from 465.43 RMS counts to 115.89 RMS
+            counts. This complements the 11.31 dB direct single-board speech ERLE by confirming
+            comparable reduction after the full speaker, microphone, and WiFi return path.
+        </p>
+
+        <figure class="figure figure-zoomable">
+            <a href="#zoom-speech-return">
+                <img src="../figures/speech_return.png"
+                     alt="Two-panel plot comparing sent speech and returned audio RMS levels in dBFS over a 7 second aligned narration window with remote AEC off versus on, showing 12.03 dB lower returned audio with AEC enabled.">
+            </a>
+            <figcaption>
+                Figure 20. End-to-end speech return across two matched trials (0% packet gaps),
+                aligned by cross-correlation and compensated for the 266.9 ms round-trip delay.
+                Sent speech levels matched within 0.05 dB (top), while returned audio dropped by
+                12.03 dB with remote AEC enabled (bottom).
+            </figcaption>
+        </figure>
+        <div class="zoom-overlay" id="zoom-speech-return">
+            <a href="#_">
+                <img src="../figures/speech_return.png" alt="Enlarged end-to-end speech return plot.">
+            </a>
+        </div>
+
         <h2 id="dtd-results">Double-Talk Behavior</h2>
         <p>
-            During simultaneous speech, the double-talk detector froze adaptation and disabled
-            residual suppression so near-end speech passed through without heavy attenuation.
-            Figure 20 and Table 15 break down a 40 s live test (zero packet gaps, zero microphone
-            misses, one reference resync) combining remote prerecorded narration with live local
-            speech.
+            During simultaneous speech, near-end audio passed through without heavy attenuation.
+            Across the overlap window, the peak-ratio double-talk detector froze adaptation on
+            <strong>6.72%</strong> of frames; on the remaining overlap frames, strong near-end
+            speech kept the removed-energy fraction low (leaving residual suppression inactive)
+            while the dual-filter promotion check prevented diverging candidate weights from
+            overwriting the active filter. Figure 21 and Table 15 break down a 40 s live test
+            (zero packet gaps, zero microphone misses, one reference resync) combining remote
+            prerecorded narration with live local speech.
         </p>
         <p>
             When only the remote narrator spoke (6 to 12 s), the canceller reduced the echo by
@@ -254,7 +298,7 @@
                      alt="100 ms RMS levels of speaker reference, microphone, and transmitted output across remote-only, overlap, and local-only speech intervals.">
             </a>
             <figcaption>
-                Figure 20. 100 ms RMS levels during the double-talk test. Shaded intervals highlight
+                Figure 21. 100 ms RMS levels during the double-talk test. Shaded intervals highlight
                 remote-only speech (17.3 dB reduction), simultaneous overlap (0.3 dB), and local-only
                 speech (−0.1 dB).
             </figcaption>
@@ -268,7 +312,7 @@
         <table>
             <caption>
                 Table 15. RMS signal levels and total level reduction across the three activity
-                intervals in Figure 20.
+                intervals in Figure 21.
             </caption>
             <thead>
                 <tr>
@@ -307,12 +351,12 @@
         <h2 id="ab-test">AEC On/Off Comparison</h2>
         <p>
             Pressing the GPIO 11 button toggles the transmitted stream immediately between processed
-            and bypassed audio for side-by-side A/B evaluation. Figures 21 and 22 show illustrative
+            and bypassed audio for side-by-side A/B evaluation. Figures 22 and 23 show illustrative
             captures from our live serial visualizer during continuous white-noise playback.
         </p>
         <p>
-            With AEC enabled (Figure 21), the transmitted trace flattens relative to the microphone
-            trace and live ERLE tracks near <strong>20.7 dB</strong>. With AEC bypassed (Figure 22),
+            With AEC enabled (Figure 22), the transmitted trace flattens relative to the microphone
+            trace and live ERLE tracks near <strong>20.7 dB</strong>. With AEC bypassed (Figure 23),
             the transmitted waveform mirrors the microphone trace at <strong>0.0 dB</strong> ERLE.
             In both captures, the status bar reports <code>Core 1 5716 / 8000 µs</code>,
             confirming that Core 1 continues updating filter weights during bypass so re-enabling
@@ -325,7 +369,7 @@
                      alt="Live serial visualizer screenshot with AEC enabled showing 20.7 dB ERLE, flattened transmitted audio, and Core 1 execution at 5716 microseconds.">
             </a>
             <figcaption>
-                Figure 21. Live visualizer capture with local AEC enabled during white-noise
+                Figure 22. Live visualizer capture with local AEC enabled during white-noise
                 playback, showing 20.7 dB live ERLE and Core 1 runtime at 5,716 µs of the
                 8,000 µs frame budget.
             </figcaption>
@@ -342,7 +386,7 @@
                      alt="Live serial visualizer screenshot with AEC disabled showing 0.0 dB ERLE, matching microphone and transmitted waveforms, and Core 1 still running at 5716 microseconds.">
             </a>
             <figcaption>
-                Figure 22. Live visualizer capture with local AEC bypassed, showing 0.0 dB ERLE
+                Figure 23. Live visualizer capture with local AEC bypassed, showing 0.0 dB ERLE
                 while Core 1 continues running adaptation in the background at 5,716 µs per
                 frame.
             </figcaption>
