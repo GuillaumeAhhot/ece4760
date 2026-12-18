@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 <nav class="topnav" aria-label="Site navigation">
@@ -59,191 +58,290 @@
         </header>
 
         <p>
-            We built a pair of standalone, full-duplex WiFi speakerphones on two Raspberry Pi Pico 2 W
-            boards that stream simultaneous 16 kHz PCM audio with real-time acoustic echo cancellation.
-            Offloading I2S capture and DAC playback to PIO and DMA while dedicating Core 1 to a 256-tap
-            dual-filter NLMS canceller and residual suppressor kept processing well inside the 8 ms
-            frame budget (5.76 ms worst case), achieved 16.5 to 19.0 dB of sustained echo reduction on
-            broadband noise, preserved near-end speech during double talk, and broke acoustic feedback
-            loops in live demonstrations.
+            Our primary goal was to build a wireless speakerphone that
+            allowed two people to communicate simultaneously without
+            wearing headphones or pressing a button to speak. We
+            successfully demonstrated this functionality using two
+            Raspberry Pi Pico 2 W boards, with each device performing
+            audio acquisition, wireless communication, playback, and
+            acoustic echo cancellation in real time.
+        </p>
+
+        <p>
+            One of the most encouraging outcomes was the ability of
+            the echo canceller to interrupt acoustic feedback between
+            the two speakerphones. During demonstrations, disabling
+            echo cancellation on both devices produced immediate
+            feedback, while re-enabling it on either device was
+            sufficient to restore normal conversation.
         </p>
 
         <h2 id="expectations">Results vs Expectations</h2>
+
         <p>
-            Table 16 compares our original proposal targets against measured hardware performance.
-            The system met our core functional goals for full-duplex audio, real-time compute headroom,
-            and broadband echo cancellation, while highlighting two areas for further refinement:
-            playback queue growth after wireless stalls and longer-tail reverberation on live speech.
+            Table 16 compares the objectives established in our
+            original proposal with the measured performance of
+            the completed system.
         </p>
 
-        <table>
+        <p>
+            Although the echo canceller exceeded our original
+            execution-time target of 4 ms, its maximum measured
+            execution time of <strong>5.76 ms</strong> remained
+            within the available 8 ms processing interval.
+            Dedicating the second processor core to echo
+            cancellation allowed us to maintain continuous audio
+            acquisition and wireless communication while running
+            the adaptive filter.
+        </p>
+
+        <p>
+            Echo cancellation performance varied with the input
+            signal. We achieved our target of 15 to 20 dB of
+            echo reduction during sustained white-noise playback,
+            while sustained prerecorded speech produced a lower
+            reduction of <strong>11.31 dB</strong>. Across the
+            complete wireless link, enabling echo cancellation
+            reduced returned speech power by approximately
+            <strong>93.7%</strong>.
+        </p>
+
+        <p>
+            The largest discrepancy between our expectations and
+            measured performance was communication latency.
+            Although we initially buffered only 48 ms of audio,
+            temporary interruptions in packet delivery caused the
+            playback queues to accumulate additional frames.
+            This increased conversational delay beyond our
+            original target of 80 ms.
+        </p>
+
+       <table>
             <caption>
-                Table 16. Proposal targets compared against measured system performance.
+                Table 16. Original project objectives compared with
+                experimental results.
             </caption>
             <thead>
                 <tr>
-                    <th>Target</th>
-                    <th>Proposal</th>
-                    <th>Achieved</th>
+                    <th>Metric</th>
+                    <th>Original Target</th>
+                    <th>Experimental Result</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>Two-way audio</td>
-                    <td>Simultaneous, no push-to-talk</td>
-                    <td>Full-duplex 16 kHz PCM over UDP with automatic peer discovery</td>
+                    <td>Two-way communication</td>
+                    <td>Simultaneous communication without push-to-talk</td>
+                    <td>Full-duplex 16 kHz audio over WiFi</td>
                 </tr>
                 <tr>
-                    <td>ERLE (single talk)</td>
-                    <td>15–20 dB</td>
-                    <td>16.5 to 19.0 dB sustained on white noise; 17.3 dB remote-only narration; 11.3 dB sustained speech</td>
+                    <td>Echo reduction</td>
+                    <td>15 to 20 dB</td>
+                    <td>16.48 to 18.97 dB during sustained white noise
+                        and 11.31 dB during sustained narration</td>
                 </tr>
                 <tr>
-                    <td>Mouth-to-ear latency</td>
-                    <td>< 80 ms (baseline 211 ms)</td>
-                    <td>267 to 281 ms round-trip (~133 to 140 ms one-way at 15-frame ring depth; ~61 to 68 ms estimated at 6-frame prefill)</td>
+                    <td>One-way latency</td>
+                    <td>&lt; 80 ms</td>
+                    <td>133 to 140 ms estimated from measured
+                        round-trip delays</td>
                 </tr>
                 <tr>
-                    <td>Loss robustness</td>
-                    <td>No audible dropouts at 5% loss</td>
-                    <td>≤ 0.17% gaps up to 10 m and 1.33% at 15 m (polling off); 6-frame prefill absorbs short jitter, while stalls > 48 ms cause rebuffering silence</td>
+                    <td>Packet loss tolerance</td>
+                    <td>No audible dropouts at 5% packet loss</td>
+                    <td>Up to 1.33% frame gaps at 15 m with RSSI polling
+                        disabled. Controlled testing at 5% loss was
+                        not performed.</td>
                 </tr>
                 <tr>
-                    <td>DSP time per 8 ms frame</td>
-                    <td>≤ 4 ms</td>
-                    <td>4.71 ms mean, 5.76 ms max (72% of 8 ms budget; 1.73 ms when frozen), zero deadline overruns</td>
+                    <td>DSP execution time</td>
+                    <td>&le; 4 ms per frame</td>
+                    <td>4.71 ms average and 5.76 ms maximum,
+                        with no recorded deadline overruns</td>
                 </tr>
                 <tr>
-                    <td>Stability</td>
-                    <td>30 min, no buffer under/overflow</td>
-                    <td>Zero gaps, misses, or underruns over 60 s at 1 m; formal 30-minute soak test not logged</td>
+                    <td>Continuous operation</td>
+                    <td>30 minutes without buffer underruns or overflows</td>
+                    <td>No underruns or frame gaps during a 60 s
+                        trial at 1 m. A formal 30-minute test
+                        was not recorded.</td>
                 </tr>
             </tbody>
         </table>
 
         <h2 id="next-time">What We Would Do Differently</h2>
+
+        <p>
+            If we were to continue developing this project, our
+            first priority would be reducing communication latency.
+            Several other improvements could also make the system
+            more reliable and practical for everyday use.
+        </p>
+
         <ul>
             <li>
-                <strong>Adaptive jitter-buffer draining:</strong> Once a wireless burst fills the
-                16-frame playback ring, occupancy stays elevated and adds ~72 ms of extra one-way
-                delay. Actively dropping a frame during silence or low-energy speech when occupancy
-                stays above 8 frames would keep one-way latency locked near the 61 to 68 ms nominal
-                range.
+                <strong>Playback buffer management.</strong>
+                Our current implementation allows the playback
+                buffer to remain nearly full following a temporary
+                interruption in packet delivery. We would implement
+                a mechanism to gradually reduce excess buffered
+                audio during periods of silence, allowing playback
+                latency to return closer to its initial value.
             </li>
+
             <li>
-                <strong>Frequency-domain or partitioned-block AEC:</strong> Moving from time-domain
-                NLMS to partitioned-block frequency-domain adaptive filtering (PBFDAF) would allow a
-                longer echo tail (32 to 64 ms instead of 16 ms) within the same Core 1 compute budget,
-                improving cancellation in reverberant rooms and on speech.
+                <strong>Longer adaptive filters.</strong>
+                The current 256-tap filter represents 16 ms of the
+                acoustic impulse response. We would investigate
+                frequency-domain adaptive filtering to support
+                longer acoustic responses while keeping the
+                computational requirements within the capabilities
+                of the RP2350.
             </li>
+
             <li>
-                <strong>Audio compression and packet loss concealment:</strong> Encoding 16-bit PCM
-                with IMA-ADPCM would cut wireless payload bandwidth by 4× (to 64 kb/s), reducing
-                airtime contention at longer distances. Replacing zero-filled silence during underruns
-                with simple frame repetition or crossfading would soften dropout artifacts.
+                <strong>Packet loss concealment.</strong>
+                Our current implementation inserts silence when
+                audio frames are missing. Repeating or interpolating
+                portions of previously received audio could make
+                short interruptions less noticeable to the listener.
             </li>
+
             <li>
-                <strong>Howling detection and output limiting:</strong> Adding a soft limiter or
-                narrowband howling detector would provide active acoustic protection when AEC is
-                toggled off at high speaker volumes.
-            </li>
-            <li>
-                <strong>Sample-rate drift tracking:</strong> Adding lightweight clock-drift estimation
-                between the independent board oscillators would remove reliance on occasional reference
-                resyncs during extended calls.
+                <strong>Hardware integration.</strong>
+                We would replace the breadboard assemblies with
+                dedicated printed circuit boards and integrate
+                the microphone, speaker, and audio amplifier into
+                a single enclosure. This would make the devices
+                more portable and provide consistent microphone
+                and speaker placement for echo cancellation.
             </li>
         </ul>
 
         <h2 id="standards">Applicable Standards</h2>
-        <ul>
-            <li>
-                <strong>IEEE 802.11 (Wi-Fi, 2.4 GHz):</strong> Wireless transport runs on an
-                infrastructure AP/STA link on channel 11 using the Pico 2 W's integrated CYW43439
-                radio and standard lwIP networking stack.
-            </li>
-            <li>
-                <strong>FCC Part 15:</strong> We used unmodified, pre-certified Raspberry Pi Pico 2 W
-                modules with their onboard antennas and default transmit power configurations, staying
-                within unlicensed 2.4 GHz ISM band regulations.
-            </li>
-            <li>
-                <strong>I2S Bus Specification (Philips):</strong> The custom PIO receiver generates
-                continuous SCK and WS clocks at 1.024 MHz and 16 kHz with two 32-bit slots per sample
-                and accounts for the standard one-bit data delay required by the INMP441 microphone.
-            </li>
-            <li>
-                <strong>RFC 768 (UDP) and RFC 2131 (DHCP):</strong> Audio frames and peer-discovery
-                beacons are carried in standard UDP datagrams on port 5004, while the AP node assigns
-                IPv4 addresses via a standard DHCPv4 server on ports 67 and 68.
-            </li>
-            <li>
-                <strong>ITU-T G.114 and G.168:</strong> We evaluated one-way audio latency against the
-                G.114 150 ms threshold for interactive voice communication and followed G.168
-                conventions for single-talk ERLE and double-talk testing.
-            </li>
-        </ul>
+
+        <p>
+            Our project uses several standard communication
+            interfaces. The two Pico 2 W boards communicate over
+            a 2.4 GHz WiFi network using the IEEE 802.11 support
+            provided by the onboard wireless hardware. Audio
+            transmission uses UDP over IPv4 through the lwIP
+            networking stack, while DHCP assigns an IP address
+            to the station device.
+        </p>
+
+        <p>
+            For audio acquisition, we implemented the I2S interface
+            using PIO according to the timing requirements specified
+            in the INMP441 datasheet. The MCP4822 DAC communicates
+            over SPI using the clock configuration and 16-bit
+            command format specified by its manufacturer.
+            We verified the operation of these interfaces through
+            audio capture and playback testing. We did not perform
+            formal standards compliance testing.
+        </p>
 
         <h2 id="ip">Intellectual Property</h2>
 
         <h3 id="reuse">Reused Code and Designs</h3>
+
         <p>
-            Our firmware builds on the following open-source libraries and prior coursework:
+            We developed the speakerphone firmware using the
+            Raspberry Pi Pico C/C++ SDK, the lwIP networking
+            stack, and the CYW43 wireless driver. These libraries
+            provided the interfaces for peripheral configuration,
+            multicore communication, and wireless networking.
         </p>
-        <ul>
-            <li>
-                <strong>Raspberry Pi Pico SDK, lwIP, and CYW43 driver:</strong> Used for RP2350
-                peripheral control (PIO, DMA, SPI, multicore FIFO), UDP/IPv4 networking, and WiFi
-                radio management under their respective BSD-3-Clause licenses.
-            </li>
-            <li>
-                <strong>MicroPython DHCP server (<code>dhcpserver.c</code>):</strong> Copied from
-                <code>pico-examples</code> (originally part of the MicroPython project, Copyright
-                2018–2019 Damien P. George, licensed under the MIT License) to assign IPv4
-                addresses on the AP node.
-            </li>
-            <li>
-                <strong>ECE 4760 Lab 1 DAC code:</strong> We adapted our own MCP4822 SPI DAC setup
-                and sample-formatting code from Lab 1 for timer-paced speaker playback.
-            </li>
-        </ul>
+
         <p>
-            All remaining firmware, including the PIO I2S capture state machine, timestamped playback
-            reference alignment, dual-filter NLMS echo canceller, residual suppressor, and Python
-            logging and visualization tools, was written from scratch by our team.
+            We reused the DHCP server implementation provided
+            in the Raspberry Pi <code>pico-examples</code>
+            repository to assign an IP address to the station
+            device. This implementation was originally developed
+            by Damien P. George for MicroPython and is distributed
+            under the MIT License. The original copyright and
+            license notices are preserved in the source files.
+        </p>
+
+        <p>
+            We also adapted portions of our MCP4822 DAC
+            initialization and SPI configuration code from
+            ECE 4760 Lab 1. The remaining application firmware
+            and Python analysis tools were developed specifically
+            for this project.
+        </p>
+
+        <p>
+            References to the software libraries, component
+            datasheets, and external designs used during
+            development are included in the
+            <a href="appendix.html">Appendix</a>.
         </p>
 
         <h3 id="public-domain">Public Domain Code</h3>
+
         <p>
-            No public domain code was used. All third-party software components are distributed under
-            permissive open-source licenses (MIT and BSD-3-Clause) with their copyright notices
-            preserved.
+            We did not knowingly use any public-domain code.
+            The third-party software incorporated into our
+            project remains subject to its respective licenses.
         </p>
 
         <h3 id="reverse-eng">Reverse Engineering</h3>
+
         <p>
-            This project did not reverse engineer any commercial product or proprietary protocol. All
-            hardware interfaces follow published component datasheets (RP2350, INMP441, MCP4822), and
-            all references to trademarks such as Raspberry Pi and Wi-Fi are nominative only.
+            We did not reverse engineer any commercial products
+            or proprietary communication protocols. Our hardware
+            interfaces were developed using publicly available
+            component datasheets and documentation. Trademarked
+            names such as Raspberry Pi and Wi-Fi are used to
+            identify the hardware and technologies incorporated
+            into our project.
         </p>
 
         <h3 id="nda">Non-Disclosure Agreements</h3>
+
         <p>
-            No non-disclosure agreements were signed for any hardware, software, or documentation used
-            in this project.
+            We did not sign any non-disclosure agreements to
+            obtain components, software, or documentation
+            for this project.
         </p>
 
         <h3 id="patent-opps">Patent Opportunities</h3>
+
         <p>
-            We do not see patentable novelty in this design. Normalized LMS adaptive filtering,
-            dual-filter (shadow-filter) architectures, double-talk detection, and residual echo
-            suppression are well-established prior art in acoustic signal processing.
+            Acoustic echo cancellation and adaptive filtering
+            are established techniques used in many commercial
+            communication systems. Our project focused on
+            implementing these techniques within the computational
+            and memory constraints of a low-cost microcontroller.
+            We did not identify any specific patent opportunities
+            arising from our implementation.
         </p>
 
         <h2 id="ai-usage">AI Usage</h2>
-        <div class="todo">
-            Describe how AI tools were used during firmware debugging, data analysis, figure
-            generation, and report writing.
-        </div>
+        <p>
+            During firmware development, AI served as an explanatory and
+            debugging aid. For example, when we encountered intermittent
+            interruptions in audio transmission between the two Picos,
+            we used AI to help trace the execution of the networking code
+            and identify potential sources of packet loss and playback
+            buffer underruns. It also helped us reason through the
+            interaction between asynchronous UDP reception and the
+            fixed sampling rate of the DAC. Suggested explanations were
+            evaluated against our firmware and observations from the
+            physical system.
+        </p>
+
+        <p>
+            AI was also used to help develop a testing and verification
+            plan for the completed system. This included identifying
+            relevant performance metrics, suggesting experimental
+            procedures for evaluating wireless reliability and echo
+            cancellation, and helping interpret diagnostic data.
+            We conducted the experiments using our physical hardware
+            and collected the resulting measurements.
+        </p>
+
 
         <nav class="section-footer-nav" aria-label="Section navigation">
             <a href="aec_results.html">
@@ -258,7 +356,14 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026  ·  Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 <script>
 window.MathJax = {

@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 <nav class="topnav" aria-label="Site navigation">
@@ -67,22 +66,13 @@
         </header>
 
         <p>
-            Each speakerphone continuously acquires audio from its
-            microphone while playing audio received from the other
-            device. Both operations must maintain a sampling frequency
-            of 16 kHz, regardless of how much time the processor spends
-            handling wireless communication or acoustic echo cancellation.
-        </p>
-
-        <p>
-            At this sampling frequency, a new audio sample is required
-            every 62.5 &micro;s. Servicing both the microphone and DAC
-            individually at this rate would introduce a considerable
-            number of processor interrupts. We therefore used a
-            combination of programmable I/O (PIO) and direct memory
-            access (DMA) to handle the transfer of individual samples,
-            allowing the processor to work with complete frames of
-            128 samples every 8 ms.
+            Each speakerphone continuously captures microphone audio
+            while playing audio received from the other device.
+            At a sampling frequency of 16 kHz, both interfaces must
+            handle a new sample every 62.5 &micro;s. We used programmable
+            I/O (PIO) and direct memory access (DMA) to maintain this
+            timing independently of the processor, allowing Core 0
+            to handle complete frames of 128 samples every 8 ms.
         </p>
 
         <h2 id="pio-i2s">PIO I2S Capture</h2>
@@ -205,9 +195,6 @@ rslot:
             at compile time.
         </p>
 
-<pre><code>_Static_assert(PIN_SCK == PIN_WS + 1,
-               "PIN_SCK must equal PIN_WS + 1 for PIO side-set");</code></pre>
-
         <p>
             During the left channel slot, the
             <code>in pins, 1</code> instruction raises SCK and
@@ -249,18 +236,15 @@ sm_config_set_fifo_join(&amp;c, PIO_FIFO_JOIN_RX);</code></pre>
 
         <p>
             Each serial clock cycle requires two PIO instructions,
-            one for the high portion and one for the low portion.
-            With 32 clock cycles per channel and two channels per
-            I2S frame, the total number of PIO instruction cycles
-            per microphone sample is
+            one to raise SCK and one to lower it. With 32 clock
+            cycles per channel and two channels per I2S frame,
+            the state machine executes 128 instructions per
+            microphone sample.
         </p>
 
-        $$
-        N_{\text{cycles}} = 2 \times 32 \times 2 = 128.
-        $$
-
         <p>
-            The required PIO state machine frequency is therefore
+            To achieve a sampling frequency of 16 kHz, the required
+            PIO state machine frequency is
         </p>
 
         $$
@@ -269,17 +253,9 @@ sm_config_set_fifo_join(&amp;c, PIO_FIFO_JOIN_RX);</code></pre>
         $$
 
         <p>
-            The corresponding serial clock frequency is
-        </p>
-
-        $$
-        f_{\text{SCK}} = \frac{f_{\text{PIO}}}{2}
-        = 1.024 \text{ MHz}.
-        $$
-
-        <p>
-            We calculate the PIO clock divider from the current
-            system clock frequency during initialization.
+            This produces a serial clock frequency of 1.024 MHz.
+            We calculate the PIO clock divider from the system
+            clock frequency during initialization.
         </p>
 
 <pre><code>float div = (float)clock_get_hz(clk_sys)
@@ -288,20 +264,8 @@ sm_config_set_fifo_join(&amp;c, PIO_FIFO_JOIN_RX);</code></pre>
 sm_config_set_clkdiv(&amp;c, div);</code></pre>
 
         <p>
-            For example, with a 150 MHz system clock, the ideal
-            divider is
-        </p>
-
-        $$
-        D_{\text{PIO}} =
-        \frac{150 \times 10^6}{2.048 \times 10^6}
-        \approx 73.2422.
-        $$
-
-        <p>
-            The hardware implements this divider with finite
-            fractional precision, so the actual sampling frequency
-            depends on the representable divider value.
+            At a system clock frequency of 150 MHz, this corresponds
+            to a clock divider of approximately 73.2422.
         </p>
 
         <h2 id="mic-dma">Microphone DMA</h2>
@@ -365,19 +329,11 @@ channel_config_set_chain_to(&amp;d, mch[1 - i]);</code></pre>
         </div>
 
         <p>
-            Each microphone buffer occupies 512 bytes, giving a
-            combined storage requirement of
-        </p>
-
-        $$
-        2 \times 128 \times 4 = 1024 \text{ bytes}.
-        $$
-
-        <p>
-            Although the microphone produces 24-bit audio, using
-            32-bit words allows the DMA controller to transfer the
-            contents of the PIO receive FIFO directly into memory
-            without additional sample manipulation.
+            Although the microphone produces 24-bit audio, storing
+            samples as 32-bit words allows the DMA controller to
+            transfer the contents of the PIO receive FIFO directly
+            into memory. The two 128-word buffers occupy a combined
+            1024 bytes of SRAM.
         </p>
 
         <p>
@@ -420,9 +376,10 @@ dma_channel_set_write_addr(
         </p>
 
         <p>
-            We address this using a sequence counter,
-            <code>mic_meta_seq</code>, which is incremented before
-            and after updating the shared variables.
+            We address this using a sequence-lock (seqlock)
+            mechanism. The interrupt handler increments a counter,
+            <code>mic_meta_seq</code>, before and after updating
+            the shared variables.
         </p>
 
 <pre><code>mic_meta_seq++;
@@ -497,15 +454,10 @@ aec_job.near[i] = (int16_t)v;</code></pre>
         </p>
 
         <p>
-            During initialization, the firmware skips the first
-            50 microphone frames to allow the microphone output
-            to settle. This corresponds to
+            During initialization, the firmware discards the
+            first 50 microphone frames (400 ms) to allow the
+            microphone output to settle.
         </p>
-
-        $$
-        T_{\text{startup}} = 50 \times 8
-        = 400 \text{ ms}.
-        $$
 
         <h3 id="highpass">Microphone High-Pass Filter</h3>
 
@@ -648,12 +600,12 @@ spi_set_format(SPI_PORT, 16,
         <h3 id="dac-format">DAC Sample Format</h3>
 
         <p>
-            Incoming audio samples are represented as signed
+            Received audio samples are represented as signed
             16-bit integers, while the MCP4822 accepts unsigned
-            12-bit values. Before placing samples into the playback
-            ring, we apply a digital gain, reduce the sample
-            resolution, and introduce a DC offset to center the
-            waveform around the DAC's midscale value.
+            12-bit values. Before placing samples into the
+            playback ring, we apply a digital gain, reduce the
+            sample resolution, and center the waveform around
+            the DAC's midscale value.
         </p>
 
 <pre><code>int32_t v = ((int32_t)s[i] * (1 &lt;&lt; GAIN_SHIFT)) &gt;&gt; 4;
@@ -664,51 +616,38 @@ if (v &lt; -2048) v = -2048;
 ring[idx][i] = DAC_CFG_A | (uint16_t)(v + 2048);</code></pre>
 
         <p>
-            The constant <code>GAIN_SHIFT</code> is set to 2,
-            corresponding to a digital amplitude gain of four.
-            The subsequent four-bit right shift accounts for the
-            difference between the 16-bit PCM representation and
-            the 12-bit DAC resolution.
+            Setting <code>GAIN_SHIFT</code> to 2 provides a
+            digital amplitude gain of four. The subsequent
+            four-bit right shift converts the sample from
+            16-bit to 12-bit resolution. We clamp the result
+            to the range $-2048$ to $2047$ to prevent numerical
+            wraparound when the amplified signal exceeds the
+            DAC's range.
         </p>
 
         <p>
-            We clamp the scaled result to the signed 12-bit range
-            of $-2048$ to $2047$ before adding 2048. This prevents
-            large input amplitudes from wrapping around to the
-            opposite end of the DAC's output range.
-        </p>
-
-        <p>
-            Finally, the sample is combined with the configuration
-            word <code>0x3000</code>, which selects DAC channel A,
-            unity analog gain, and active operation. A zero-valued
-            PCM sample therefore produces the DAC command
-            <code>0x3800</code>, corresponding to midscale.
-        </p>
-
-        <p>
-            Applying the gain increases the playback volume but
-            reduces the available headroom before clipping.
-            The saturation operation limits the output amplitude
-            when the scaled signal exceeds the DAC's range.
+            Adding 2048 converts the signed sample to an unsigned
+            value. We then combine it with the configuration word
+            <code>0x3000</code>, which selects channel A, unity
+            analog gain, and active operation. A zero-valued PCM
+            sample therefore produces the midscale DAC command
+            <code>0x3800</code>.
         </p>
 
         <h3 id="dac-timing">Timer-Paced DMA</h3>
 
         <p>
-            The SPI clock determines how quickly the DAC receives
-            an individual command. A separate timing mechanism is
-            required to determine how frequently new commands are
-            sent. Transmitting the contents of an audio buffer
-            continuously at the SPI clock rate would play the
-            samples much faster than they were acquired.
+            The SPI clock determines how quickly an individual
+            DAC command is transmitted, while the audio sampling
+            frequency determines how often a new command must
+            be sent. We used a DMA pacing timer to initiate
+            transfers at 16 kHz.
         </p>
 
         <p>
-            We used a DMA pacing timer to generate transfer
-            requests at the desired audio sampling frequency.
-            The timer is configured using a fractional divider
-            with numerator $X$ and denominator $Y$.
+            The DMA timer generates transfer requests at a
+            frequency determined by the system clock and two
+            integer parameters, $X$ and $Y$.
         </p>
 
         $$
@@ -725,53 +664,39 @@ dma_timer_set_fraction(
 );</code></pre>
 
         <p>
-            For a system clock of 150 MHz, the denominator is
-        </p>
-
-        $$
-        Y = \frac{150000000}{16000/2}
-        = 18750.
-        $$
-
-        <p>
-            The resulting DMA transfer rate is
+            For a 150 MHz system clock, the firmware sets
+            $X=2$ and $Y=18750$, giving
         </p>
 
         $$
         f_{\text{DMA}} =
-        150000000 \times \frac{2}{18750}
+        150 \times 10^6 \times \frac{2}{18750}
         = 16000 \text{ Hz}.
         $$
 
         <p>
-            Each transfer writes one 16-bit command from memory
-            to the SPI0 data register. The DMA read address
-            increments after every transfer, while the destination
-            address remains fixed.
+            Each DMA transfer writes one 16-bit command from
+            memory to the SPI0 data register. As with microphone
+            acquisition, playback uses two chained DMA channels
+            operating on alternating 128-sample buffers.
         </p>
 
         <p>
-            Playback uses two chained DMA channels in a similar
-            arrangement to microphone acquisition. Once a channel
-            finishes transferring 128 samples, it triggers the
-            other channel and generates an interrupt on
-            <code>DMA_IRQ_1</code>.
+            When a channel completes its transfer, it triggers
+            the other channel and generates an interrupt on
+            <code>DMA_IRQ_1</code>. The interrupt handler restores
+            the completed channel's read address, records the
+            block number and completion timestamp, and refills
+            the available buffer using <code>dac_fill_block()</code>.
         </p>
 
         <p>
-            The DAC interrupt handler records the completed block
-            number and timestamp, restores the channel's read
-            address, and refills the completed buffer using
-            <code>dac_fill_block()</code>.
-        </p>
-
-        <p>
-            If the playback ring becomes empty, the firmware fills
-            the buffer with midscale DAC commands and returns to
-            the buffering state. Playback of received audio resumes
-            once six frames have accumulated. This keeps the DAC
-            operating at a continuous sampling rate even during
-            interruptions in wireless communication.
+            If the playback ring becomes empty, the firmware
+            fills the DMA buffer with midscale DAC commands
+            representing silence. Playback of received audio
+            resumes once six frames have accumulated. This
+            allows the DAC to continue operating at 16 kHz
+            during interruptions in wireless communication.
         </p>
 
         <h2 id="ref-history">Playback Reference History</h2>
@@ -817,20 +742,11 @@ dma_timer_set_fraction(
         </p>
 
         <p>
-            The reference history contains eight blocks of 128
-            samples, providing storage for
-        </p>
-
-        $$
-        T_{\text{history}} =
-        \frac{8 \times 128}{16000}
-        = 64 \text{ ms}
-        $$
-
-        <p>
-            of audio and occupying 2048 bytes of SRAM. When a
-            playback buffer is filled with silence, the associated
-            reference samples are set to zero.
+            The reference history stores eight blocks of 128
+            samples, corresponding to 64 ms of audio and occupying
+            2048 bytes of SRAM. When the DAC outputs silence
+            during a playback underrun, the corresponding
+            reference samples are also set to zero.
         </p>
 
         <h3 id="ref-alignment">Reference Alignment</h3>
@@ -923,86 +839,57 @@ int32_t delta_s = (dt_us &gt;= 0)
         </div>
 
         <p>
-            For example, suppose a microphone frame begins 2 ms
-            after the start of a DAC block. At 16 kHz, this
-            corresponds to an offset of 32 samples. The required
-            reference frame therefore consists of the final 96
-            samples of the current DAC block and the first 32
-            samples of the following block.
-        </p>
-
-        <p>
-            The reference construction routine handles this case
-            by copying samples from consecutive entries in the
-            history buffer. It also accounts for wraparound at
-            the end of the circular buffer.
+            The reference construction routine handles overlapping
+            frames by copying samples from consecutive blocks in
+            the history buffer, accounting for wraparound at the
+            end of the circular buffer.
         </p>
 
         <p>
             Small variations in interrupt servicing time can cause
-            the measured frame position to fluctuate even when the
-            underlying audio streams remain continuous. To prevent
-            these variations from repeatedly shifting the reference,
-            the firmware maintains an expected starting sample
-            index for the next frame.
+            the measured reference position to fluctuate between
+            frames. To prevent unnecessary shifts in alignment,
+            the firmware maintains an expected starting index
+            that advances by 128 samples after each frame.
         </p>
 
         <p>
             If the measured position differs from the expected
-            position by no more than eight samples, the expected
-            position is retained. This corresponds to a tolerance
-            of
+            position by no more than eight samples
+            (500 &micro;s), the firmware retains the expected
+            position. Larger deviations or missed microphone
+            frames cause the reference to be realigned using
+            the measured timestamps.
         </p>
 
-        $$
-        T_{\text{tolerance}} =
-        \frac{8}{16000}
-        = 500 \text{ &micro;s}.
-        $$
-
         <p>
-            Larger deviations cause the firmware to realign the
-            reference using the measured position. A discontinuity
-            in microphone acquisition also forces realignment.
-            If the requested samples are unavailable in the
-            reference history, the frame is marked as having an
-            invalid reference and the echo canceller temporarily
-            passes through the microphone signal.
+            If the required samples are unavailable in the
+            reference history, the firmware marks the reference
+            as invalid and temporarily passes the microphone
+            signal through without echo cancellation.
         </p>
 
         <h2 id="audio-tricky">Implementation Challenges</h2>
 
         <p>
-            One of the more challenging aspects of the audio
-            implementation was maintaining continuous acquisition
-            and playback while the processor handled operations
-            with variable execution times. Wireless packet handling,
-            in particular, does not occur at predictable intervals.
-            Using PIO and DMA allowed both audio interfaces to
-            maintain their timing independently of the main
-            processing loop.
+            One of the main challenges was maintaining continuous
+            audio acquisition while handling wireless communication.
+            With alternating microphone buffers, Core 0 has only
+            8 ms to finish reading a completed buffer before DMA
+            begins overwriting it. Tracking frame numbers allowed
+            us to detect missed frames and prevent discontinuities
+            from going unnoticed by the echo canceller.
         </p>
 
         <p>
-            Double buffering introduced an additional constraint.
-            Once a microphone buffer is complete, the processor
-            has approximately 8 ms to finish reading it before
-            the DMA controller begins writing to that buffer
-            again. Simply identifying the most recently completed
-            buffer is insufficient if processing is delayed.
-            We therefore track frame numbers and check for
-            discontinuities during acquisition.
-        </p>
-
-        <p>
-            Synchronizing the microphone and playback streams
-            was also important for echo cancellation. Even with
-            identical nominal sampling rates, the two DMA
-            peripherals can complete their transfers at different
-            points in time. Maintaining a timestamped playback
-            history allowed us to construct a reference at
-            individual sample resolution instead of assuming
-            that microphone and DAC frame boundaries coincided.
+            Another challenge was synchronizing microphone acquisition
+            with speaker playback. Although both interfaces operate
+            at 16 kHz, their DMA transfers begin independently.
+            Simply pairing the most recently completed microphone
+            and playback buffers could therefore introduce a timing
+            error into the echo reference. Maintaining a timestamped
+            playback history allowed us to align the two signals
+            at individual sample resolution.
         </p>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
@@ -1019,7 +906,14 @@ int32_t delta_s = (dt_us &gt;= 0)
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 <script>
 window.MathJax = {

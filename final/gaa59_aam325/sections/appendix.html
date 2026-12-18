@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 <nav class="topnav" aria-label="Site navigation">
@@ -60,15 +59,16 @@
         <h2 id="permissions">Appendix A: Permissions</h2>
         <ul>
             <li>The group approves this report for inclusion on the course website.</li>
-            <li>The group approves the video for inclusion on the course YouTube channel.</li>
+            <li>The group approves the video for inclusion on the course youtube channel.</li>
         </ul>
 
         <h2 id="code">Appendix B: Program Listings</h2>
         <p>
-            Complete source code is available in the project
-            <a href="TODO_GITHUB_URL">GitHub repository</a> and archived in the
-            <code>code/</code> directory below. Table 17 summarizes each file in the firmware and
-            host tooling suite.
+            All firmware, configuration files, and Python analysis tools
+            used in this project are included in the <code>code/</code>
+            directory of this report. Table 17 provides links to the
+            individual source files and summarizes their functionality
+            and origin.
         </p>
 
         <table>
@@ -109,6 +109,15 @@
                     <td>Pico SDK CMake build configuration, USB CDC buffer sizing, and library links.</td>
                 </tr>
                 <tr>
+                    <td>
+                        <a href="../code/pico_sdk_import.cmake">
+                            <code>pico_sdk_import.cmake</code>
+                        </a>
+                    </td>
+                    <td>Raspberry Pi Pico SDK</td>
+                    <td>Imports the Raspberry Pi Pico SDK into the CMake build system.</td>
+                </tr>
+                <tr>
                     <td><a href="../code/lwipopts.h"><code>lwipopts.h</code></a></td>
                     <td>Original</td>
                     <td>lwIP stack configuration for bare-metal UDP/IPv4 and DHCP operation.</td>
@@ -131,6 +140,25 @@
             </tbody>
         </table>
 
+        <h3>Building the Firmware</h3>
+
+        <p>
+            Both speakerphones use the same firmware binary. We developed
+            the project using Visual Studio Code with the Raspberry Pi
+            Pico extension and Pico SDK version 2.3.1. The build target
+            is configured as <code>pico2_w</code> in
+            <code>CMakeLists.txt</code>.
+        </p>
+
+        <p>
+            To reproduce the project, open the <code>code/</code>
+            directory with the Pico development environment configured,
+            build the project, and flash the resulting
+            <code>pico_phone.uf2</code> file onto both boards.
+            Connect GPIO 5 to 3.3 V on one board and leave it
+            unconnected on the other. The two devices will establish
+            their wireless connection automatically upon startup.
+        </p>
        
         <h2 id="schematic-appendix">Appendix C: Schematic</h2>
         <p>
@@ -154,6 +182,7 @@
         </div>
 
         <h2 id="tasks">Appendix D: Task Breakdown</h2>
+
         <table>
             <caption>
                 Table 18. Individual and shared project contributions.
@@ -167,15 +196,46 @@
             <tbody>
                 <tr>
                     <td>Guillaume Ah-Hot (gaa59)</td>
-                    <td>Core firmware architecture, WiFi AP/STA networking, UDP audio transport, peer discovery, and wireless benchmarking.</td>
+                    <td>
+                        <ul>
+                            <li>Overall firmware architecture and multicore integration.</li>
+                            <li>WiFi access point and station configuration, peer discovery, and connection recovery.</li>
+                            <li>UDP audio transmission, packet loss handling, and playback buffering.</li>
+                            <li>PIO-based I2S microphone acquisition and DMA-driven DAC playback.</li>
+                            <li>Playback reference synchronization and alignment.</li>
+                            <li>USB telemetry, Python visualization, and benchmarking tools.</li>
+                            <li>Wireless reliability, latency, and execution-time measurements.</li>
+                        </ul>
+                    </td>
                 </tr>
+
                 <tr>
                     <td>Aariv Mody (aam325)</td>
-                    <td>Hardware design and breadboard/circuit assembly, acoustic echo cancellation algorithm design, Core 1 AEC implementation, and tuning.</td>
+                    <td>
+                        <ul>
+                            <li>Hardware design, component selection, and circuit assembly.</li>
+                            <li>Microphone and DAC interfacing and hardware troubleshooting.</li>
+                            <li>Circuit schematics and breadboard layout improvements.</li>
+                            <li>Acoustic echo cancellation algorithm design and implementation.</li>
+                            <li>NLMS adaptive filtering and active and candidate filter management.</li>
+                            <li>Double-talk detection, residual echo suppression, and filter tuning.</li>
+                            <li>Acoustic testing and evaluation of echo cancellation performance.</li>
+                        </ul>
+                    </td>
                 </tr>
+
                 <tr>
                     <td>Both</td>
-                    <td>System integration, end-to-end testing, lab demonstrations, and project report website.</td>
+                    <td>
+                        <ul>
+                            <li>Project planning and system architecture.</li>
+                            <li>Hardware and software integration.</li>
+                            <li>End-to-end testing and debugging.</li>
+                            <li>Experimental data collection and analysis.</li>
+                            <li>Project demonstrations and final presentation.</li>
+                            <li>Final report preparation and website development.</li>
+                        </ul>
+                    </td>
                 </tr>
             </tbody>
         </table>
@@ -203,6 +263,28 @@
             <li>ECE 4760 Lab 1 MCP4822 SPI DAC setup code (adapted from our own prior coursework).</li>
         </ul>
 
+        <h3 id="ref-background">Background Reading</h3>
+
+        <ul>
+            <li>
+                Arm,
+                <a href="https://arm-software.github.io/CMSIS-DSP/latest/group__LMS__NORM.html"
+                target="_blank" rel="noopener">
+                    Normalized LMS Filters
+                </a>,
+                CMSIS-DSP Software Library.
+            </li>
+
+            <li>
+                Owen Neuman and Pengcheng Zhang,
+                <a href="https://ece4760.github.io/Projects/Fall2025/ocn3_pz269_kh873/index.html"
+                target="_blank" rel="noopener">
+                    Pico W Audio Streamer
+                </a>,
+                ECE 4760, Cornell University, Fall 2025.
+            </li>
+        </ul>
+
         <nav class="section-footer-nav" aria-label="Section navigation">
             <a href="conclusions.html">
                 <span class="dir">Previous</span>
@@ -212,7 +294,14 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026  ·  Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 <script>
 window.MathJax = {

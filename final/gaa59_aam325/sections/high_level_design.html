@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 
@@ -57,6 +56,7 @@
             <li><a href="#audio-tradeoffs" class="sub">Audio Acquisition</a></li>
             <li><a href="#network-tradeoffs" class="sub">Wireless Communication</a></li>
             <li><a href="#processing-tradeoffs" class="sub">Signal Processing</a></li>
+            <li><a href="#ip">Related Intellectual Property</a></li>
         </ul>
     </aside>
 
@@ -69,54 +69,41 @@
         <h2 id="rationale">Rationale and Sources</h2>
 
         <p>
-            We wanted to pursue a project that combined our interests in
-            wireless communication and digital signal processing. Guillaume
-            was particularly interested in working with WiFi and developing
-            firmware for real-time communication between microcontrollers,
-            while Aariv was interested in implementing signal processing
+            We wanted to pursue a project that combined our interests
+            in wireless communication and digital signal processing.
+            Guillaume was particularly interested in developing
+            firmware for real-time communication over WiFi, while
+            Aariv was interested in implementing signal processing
             algorithms on embedded hardware.
         </p>
 
         <p>
-            Acoustic echo cancellation (AEC) is a practical application of
-            digital signal processing that we encounter regularly in mobile
-            phones, speakerphones, and video conferencing systems. Whenever
-            a microphone and loudspeaker operate in close proximity, the
-            microphone can pick up audio from the loudspeaker and transmit
-            it back to the original speaker. The challenge is to remove this
-            unwanted audio while preserving the voice of the person speaking
-            near the microphone.
+            Acoustic echo cancellation (AEC) is a common application
+            of digital signal processing in mobile phones,
+            speakerphones, and video conferencing systems. We were
+            interested in exploring whether we could implement this
+            functionality on a relatively inexpensive microcontroller
+            while simultaneously handling audio acquisition,
+            wireless communication, and playback.
         </p>
 
         <p>
-            We were interested in exploring how much of this functionality
-            could be implemented on a relatively inexpensive microcontroller.
-            A wireless speakerphone provided an opportunity to investigate
-            this problem while also addressing the challenges of continuous
-            audio acquisition, wireless transmission, and playback under
-            real-time constraints.
-        </p>
-
-        <p>
-            Related work from previous ECE 4760 projects includes a
+            Previous ECE 4760 projects have also explored wireless
+            audio transmission, including a
             <a href="https://ece4760.github.io/Projects/Fall2025/ocn3_pz269_kh873/index.html"
-               target="_blank" rel="noopener">wireless audio transceiver</a>
+            target="_blank" rel="noopener">wireless audio transceiver</a>
             developed by Owen Neuman and Pengcheng Zhang in Fall 2025.
-            Their project demonstrated audio transmission between Raspberry
-            Pi Pico W boards using UDP, with users switching between
-            transmission and reception modes. Our project focuses on
-            full-duplex communication, where both devices continuously
-            transmit and receive audio while performing acoustic echo
-            cancellation.
+            Their project demonstrated audio transmission between
+            Raspberry Pi Pico W boards using UDP.
         </p>
 
         <p>
-            Our primary objective was to allow two users to hold a
-            conversation without wearing headphones, pressing a button
-            to speak, or relying on an external computer to process the
-            audio. We also wanted the two devices to establish their own
-            wireless network so that they could operate independently of
-            existing WiFi infrastructure.
+            Our objective was to develop a standalone, full-duplex
+            system that allowed two users to communicate simultaneously
+            without wearing headphones or pressing a button to speak.
+            We also wanted the devices to establish their own wireless
+            network so they could operate independently of existing
+            WiFi infrastructure.
         </p>
 
         <h2 id="math">Background Math</h2>
@@ -132,10 +119,13 @@
         <h3 id="sampling">Audio Sampling and Quantization</h3>
 
         <p>
-            According to the Nyquist-Shannon sampling theorem, a band-limited
-            signal must be sampled at a rate of at least twice its highest
-            frequency component to allow reconstruction under ideal
-            conditions.
+            We selected a sampling frequency of 16 kHz because
+            it provides sufficient bandwidth for speech while
+            keeping the computational and networking requirements
+            manageable. According to the Nyquist-Shannon sampling
+            theorem, the sampling frequency must be at least twice
+            the highest frequency component of a band-limited
+            signal.
         </p>
 
         $$
@@ -143,52 +133,29 @@
         $$
 
         <p>
-            Since our application is primarily concerned with speech,
-            we selected a sampling frequency of 16 kHz. This corresponds
-            to a Nyquist frequency of
-        </p>
-
-        $$
-        f_{\text{Nyquist}} = \frac{f_s}{2}
-        = \frac{16000}{2}
-        = 8000 \text{ Hz}.
-        $$
-
-        <p>
-            This sampling rate accommodates the frequency range associated
-            with wideband speech while requiring considerably fewer samples
-            than the 44.1 kHz or 48 kHz sampling rates commonly used for
-            general-purpose audio. The reduction in sampling rate is
-            particularly useful for our application since every sample
-            must be acquired, processed, and transmitted in real time.
+            Our sampling frequency corresponds to a Nyquist
+            frequency of 8 kHz, which accommodates wideband
+            speech. Compared with the 44.1 kHz or 48 kHz sampling
+            rates commonly used for general-purpose audio, this
+            considerably reduces the number of samples that each
+            Pico must process and transmit.
         </p>
 
         <p>
-            The INMP441 microphone produces 24-bit signed audio samples
-            over its I2S interface. We retain the upper 16 bits of each
-            sample and represent the audio internally using signed
-            16-bit pulse-code modulation (PCM). This provides
-        </p>
-
-        $$
-        2^{16} = 65536
-        $$
-
-        <p>
-            possible amplitude values. Reducing the sample width from
-            24 bits to 16 bits decreases the amount of audio data that
-            must be stored and transmitted by one third. It also allows
-            each sample to be stored directly in an
-            <code>int16_t</code> variable.
+            The INMP441 microphone produces 24-bit signed audio
+            samples over its I2S interface. We retain the upper
+            16 bits of each sample and transmit the audio as
+            signed 16-bit pulse-code modulation (PCM). This
+            reduces the required transmission bandwidth by one
+            third compared with transmitting all 24 bits.
         </p>
 
         <p>
-            During playback, the received audio is converted to the
-            12-bit unsigned representation required by the MCP4822 DAC.
-            We retain the higher 16-bit resolution during transmission
-            and intermediate audio processing to avoid introducing the
-            additional quantization associated with the DAC earlier in
-            the signal chain.
+            During playback, the received samples are converted
+            to the unsigned 12-bit representation required by
+            the MCP4822 DAC. Retaining 16-bit samples until this
+            stage avoids introducing additional quantization
+            earlier in the audio processing chain.
         </p>
 
         <h3 id="bandwidth">Network Bandwidth</h3>
@@ -725,14 +692,12 @@
         </p>
 
         <p>
-            Since a new frame becomes available every 8 ms, the
-            system must sustain a processing rate of 125 frames
-            per second. If Core 1 has not finished processing the
-            previous frame when another frame needs to be submitted,
-            the new frame cannot be placed into the occupied
-            processing structure. The firmware tracks these events
-            to evaluate whether the system is meeting its real-time
-            requirements.
+            Since a new microphone frame becomes available every
+            8 ms, Core 1 must process 125 frames per second.
+            If the previous frame is still being processed when
+            the next frame arrives, the new frame is dropped.
+            The firmware records these events to help evaluate
+            real-time performance.
         </p>
 
         <h2 id="tradeoffs">Hardware/Software Tradeoffs</h2>
@@ -893,6 +858,30 @@
             with a fixed-point implementation.
         </p>
 
+        <h2 id="ip">Related Intellectual Property</h2>
+
+        <p>
+            Acoustic echo cancellation is an established area of
+            digital signal processing with applications in mobile
+            phones and hands-free communication systems. Existing
+            patents cover various approaches to adaptive filtering
+            and double-talk detection. For example,
+            <a href="https://patents.google.com/patent/US9083783/en"
+            target="_blank" rel="noopener">
+                US9083783
+            </a>
+            describes a method of detecting double talk using
+            zero-crossing rates. Our implementation uses a
+            comparison between microphone and playback reference
+            peak amplitudes to control filter adaptation.
+        </p>
+
+        <p>
+            Software licensing, reused code, trademarks, and
+            potential patent opportunities are discussed in the
+            <a href="conclusions.html#ip">Conclusions</a> section.
+        </p>
+
         <nav class="section-footer-nav" aria-label="Section navigation">
             <a href="../index.html">
                 <span class="dir">Previous</span>
@@ -908,7 +897,14 @@
 </div>
 
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 
 <script>

@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 
@@ -54,18 +53,17 @@
         </p>
 
         <p class="hero-meta">
-            Source code: <a href="TODO_GITHUB_URL">GitHub</a>
+            Source code:
+            <a href="sections/appendix.html#code">Appendix B</a>
             &nbsp;&middot;&nbsp;
-            Demo video: <a href="https://www.youtube.com/watch?v=PhDQUoa3IzU" target="_blank" rel="noopener">YouTube</a>
+            Demo video:
+            <a href="https://www.youtube.com/watch?v=PhDQUoa3IzU"
+            target="_blank" rel="noopener">YouTube</a>
         </p>
 
-        <div class="todo">
-            Add GitHub link before submission.
-        </div>
-
         <p class="hero-soundbite">
-            We built a pair of WiFi speakerphones using two Raspberry Pi Pico 2 W
-            boards, allowing both users to speak and listen simultaneously
+            We built two WiFi speakerphones using Raspberry Pi Pico 2 W
+            boards that allow users to hold a hands-free conversation
             with real-time acoustic echo cancellation.
         </p>
     </header>
@@ -168,8 +166,9 @@
 
             <li>
                 <strong>Echo Cancellation.</strong>
-                Core 1 runs a 256-tap adaptive filter that estimates and
-                removes the echo from the microphone signal.
+                Core 1 runs a 256-tap adaptive filter that estimates
+                the acoustic echo and subtracts it from the microphone
+                signal.
             </li>
 
             <li>
@@ -185,6 +184,15 @@
                 converter, which supplies the audio signal to a powered speaker.
             </li>
         </ol>
+
+        <p>
+            During testing, the echo canceller completed processing
+            within the available 8 ms frame interval, with a maximum
+            measured execution time of <strong>5.76 ms</strong>.
+            Across the complete wireless link, enabling echo
+            cancellation reduced the power of returning speech by
+            approximately <strong>93.7%</strong>.
+        </p>
     </section>
 
     <section>
@@ -261,7 +269,14 @@
 </main>
 
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 
 </body>

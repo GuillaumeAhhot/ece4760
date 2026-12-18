@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 
@@ -57,6 +56,7 @@
             <li><a href="#prefill">Playback Buffering</a></li>
             <li><a href="#drift" class="sub">Clock Drift</a></li>
             <li><a href="#lwip-threading">lwIP Synchronization</a></li>
+            <li><a href="#net-tricky">Implementation Challenges</a></li>
         </ul>
     </aside>
 
@@ -68,44 +68,30 @@
         </header>
 
         <p>
-            The networking software is responsible for establishing
-            communication between the two speakerphones and continuously
-            exchanging audio frames over WiFi. Each device generates
-            a new audio frame every 8 ms while simultaneously receiving
+            The networking software establishes communication
+            between the two speakerphones and continuously exchanges
+            audio frames over WiFi. We used the Pico 2 W's onboard
+            CYW43439 wireless controller and the lightweight IP
+            (lwIP) networking stack provided through the Pico SDK.
+            Each device transmits one UDP packet containing 128
+            audio samples every 8 ms while simultaneously receiving
             audio from the other device.
-        </p>
-
-        <p>
-            We implemented the wireless communication using the
-            CYW43439 wireless controller on the Raspberry Pi Pico 2 W
-            and the lightweight IP (lwIP) networking stack provided
-            through the Pico SDK. Audio is transmitted using the User
-            Datagram Protocol (UDP), with each packet carrying one
-            complete frame of uncompressed PCM audio.
         </p>
 
         <h2 id="topology">Network Configuration</h2>
 
         <p>
             Both speakerphones run the same firmware. During
-            initialization, each Pico reads GPIO 5 to determine its
-            role in the wireless network. The pin is configured as
-            an input with an internal pull-down resistor.
+            initialization, each Pico reads GPIO 5 to determine
+            its network role. Connecting the pin to 3.3 V selects
+            access point (AP) mode, while leaving it disconnected
+            selects station (STA) mode. This allows either board
+            to perform either role without recompiling the firmware.
         </p>
 
-<pre><code>gpio_init(PIN_ROLE);
-gpio_set_dir(PIN_ROLE, GPIO_IN);
-gpio_pull_down(PIN_ROLE);
-
-sleep_ms(3000);
-
-is_ap = gpio_get(PIN_ROLE);</code></pre>
-
         <p>
-            Connecting GPIO 5 to 3.3 V selects access point (AP)
-            mode. Leaving the pin disconnected selects station
-            (STA) mode. This allows either board to perform either
-            role without recompiling or modifying the firmware.
+            Table 7 summarizes the wireless configuration used
+            throughout the project.
         </p>
 
         <table>
@@ -184,44 +170,32 @@ IP4_ADDR(&amp;mask, 255, 255, 255, 0);
 dhcp_server_init(&amp;dhcp, &amp;gw, &amp;mask);</code></pre>
 
         <p>
-            We configured the access point to operate on channel
-            11 of the 2.4 GHz band. Channels 1, 6, and 11 are
-            commonly used for 20 MHz WiFi networks because their
-            frequency allocations do not overlap. We selected
-            channel 11 to minimize potential interference from
-            nearby wireless networks operating on channel 6.
-            This was a precautionary design decision, and we did
-            not perform a quantitative comparison of interference
-            across channels.
+            We selected channel 11 in the 2.4 GHz band to reduce
+            potential interference from nearby wireless networks
+            that might be operating on channel 6.
         </p>
 
         <p>
-            The access point also runs a Dynamic Host Configuration
-            Protocol (DHCP) server, which assigns an IP address
-            to the station when it joins the network. This removes
-            the need to manually configure a separate static IP
-            address on the second device.
-        </p>
-
-        <p>
-            We incorporated an existing DHCP server implementation
-            from the
-            <a href="https://github.com/micropython/micropython"
-               target="_blank" rel="noopener">MicroPython project</a>,
-            originally written by Damien P. George and distributed
-            under the MIT License. The implementation consists of
-            <code>dhcpserver.c</code> and <code>dhcpserver.h</code>
-            and handles IP address allocation and lease management
-            for devices joining the access point.
+            The access point runs a Dynamic Host Configuration
+            Protocol (DHCP) server that automatically assigns an
+            IP address to the station. We reused the implementation
+            provided in the Raspberry Pi <code>pico-examples</code>
+            repository, originally developed by Damien P. George
+            for MicroPython and distributed under the MIT License.
+            The associated source files,
+            <a href="../code/dhcpserver/dhcpserver.c"><code>dhcpserver.c</code></a>
+            and
+            <a href="../code/dhcpserver/dhcpserver.h"><code>dhcpserver.h</code></a>,
+            are included in the appendix.
         </p>
 
         <h3 id="sta-mode">Station</h3>
 
         <p>
-            The station enables its wireless interface and attempts
-            to connect using the same SSID and authentication
-            credentials as the access point. Each connection
-            attempt has a timeout of 10 seconds.
+            The station attempts to connect to the wireless network
+            using the same SSID and authentication credentials as
+            the access point. Each connection attempt has a timeout
+            of 10 seconds.
         </p>
 
 <pre><code>static void station_join(void) {
@@ -235,55 +209,33 @@ dhcp_server_init(&amp;dhcp, &amp;gw, &amp;mask);</code></pre>
 
         <p>
             If a connection attempt fails, the station automatically
-            retries. This allows the two speakerphones to be powered
+            retries. This allows the speakerphones to be powered
             on in either order without requiring a manual reset.
         </p>
 
         <p>
-            Once the wireless interface has been configured, both
-            devices disable WiFi power saving.
-        </p>
-
-<pre><code>cyw43_wifi_pm(&amp;cyw43_state,
-    cyw43_pm_value(CYW43_NO_POWERSAVE_MODE,
-                   20, 1, 1, 1));</code></pre>
-
-        <p>
-            Power-saving mechanisms can introduce additional delays
-            when the wireless controller periodically enters and
-            exits a low-power state. Since our application exchanges
-            audio continuously, we prioritized consistent packet
-            delivery over reduced power consumption.
+            Once the wireless interface is configured, both devices
+            disable WiFi power saving using
+            <code>CYW43_NO_POWERSAVE_MODE</code>. Since the
+            speakerphones continuously exchange audio, we prioritized
+            consistent packet delivery over reduced power consumption.
         </p>
 
         <h2 id="discovery">Peer Discovery</h2>
 
         <p>
-            Establishing a WiFi connection provides network
-            connectivity between the two devices. However, the
-            application must also determine the destination IP
-            address to use when transmitting audio. In particular,
-            the access point does not know in advance which IP
-            address the DHCP server will assign to the station.
+            Once the wireless connection is established, each
+            speakerphone must determine the destination IP address
+            for outgoing audio packets. Since the station receives
+            its address dynamically through DHCP, we implemented
+            automatic peer discovery using UDP broadcasts.
         </p>
 
         <p>
-            We implemented a simple peer discovery mechanism
-            using UDP broadcasts. Both speakerphones create
-            a UDP protocol control block (PCB), bind it to port
-            5004, and register a receive callback.
-        </p>
-
-<pre><code>struct udp_pcb *pcb = udp_new();
-
-udp_bind(pcb, IP_ANY_TYPE, UDP_PORT);
-udp_recv(pcb, recv_cb, NULL);</code></pre>
-
-        <p>
-            Initially, the variable <code>peer_ip</code> is zero,
-            indicating that the destination address is unknown.
-            While in this state, the main loop broadcasts a
-            five-byte message containing the string
+            Both devices bind to UDP port 5004 and register the
+            receive callback <code>recv_cb()</code>. While the
+            destination address is unknown, each device broadcasts
+            a five-byte message containing the string
             <code>hello</code> approximately once per second.
         </p>
 
@@ -297,33 +249,18 @@ if (p) {
 }</code></pre>
 
         <p>
-            When a datagram arrives, the receive callback extracts
-            the sender's IP address and compares it with the local
-            address. Packets originating from the device itself
-            are ignored.
-        </p>
-
-<pre><code>if (sender != me) {
-    peer_ip = sender;
-    last_rx_us = time_us_32();
-
-    // Process incoming audio packets.
-}</code></pre>
-
-        <p>
-            Any datagram received on the designated port from
-            another device updates the stored peer address.
-            Consequently, either a discovery message or an
-            incoming audio packet can establish the destination
-            address. The firmware does not require both devices
-            to exchange discovery messages before beginning
-            transmission.
+            When a packet arrives from an IP address other than
+            its own, the receiving device stores the sender's
+            address in <code>peer_ip</code> and begins transmitting
+            audio directly to that address using UDP unicast.
         </p>
 
         <p>
-            Once a peer address is known, the device stops
-            broadcasting and sends audio directly to that
-            address using UDP unicast.
+            Either a discovery message or an incoming audio packet
+            can establish the peer address. As illustrated in
+            Figure 11, a single successful discovery broadcast
+            followed by a returning audio packet is sufficient
+            for both devices to learn each other's addresses.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -351,58 +288,26 @@ if (p) {
         <h3 id="recovery">Connection Recovery</h3>
 
         <p>
-            UDP does not maintain a persistent connection between
-            the two devices. As a result, the application must
-            determine when the other speakerphone has stopped
-            communicating.
+            Since UDP does not maintain a persistent connection,
+            the firmware records the arrival time of each incoming
+            packet from another device in <code>last_rx_us</code>.
+            If no packets are received from the peer for three
+            seconds, the firmware considers the connection lost.
         </p>
 
         <p>
-            Each incoming datagram from another device updates
-            <code>last_rx_us</code>. The main loop compares this
-            timestamp against the current system time. If more
-            than three seconds have elapsed since the last
-            reception, the firmware considers the peer unavailable.
-        </p>
-
-<pre><code>if (peer_ip != 0 &amp;&amp;
-    (int32_t)(now_us - last_rx_us) &gt; LINK_TIMEOUT_US) {
-
-    printf("LINK DEAD, restarting discovery\n");
-
-    cyw43_arch_lwip_begin();
-
-    peer_ip = 0;
-    have_prev = false;
-    rxq_rd = rxq_wr;
-
-    cyw43_arch_lwip_end();
-
-    pending_discont = true;
-
-    if (!is_ap &amp;&amp;
-        cyw43_tcpip_link_status(&amp;cyw43_state,
-            CYW43_ITF_STA) != CYW43_LINK_UP) {
-
-        station_join();
-    }
-
-    continue;
-}</code></pre>
-
-        <p>
-            The firmware clears the stored peer address, resets
-            sequence number tracking, and discards pending frames
-            in the receive queue. It also flags a discontinuity
-            for the echo canceller.
+            The device then clears the stored peer address, resets
+            sequence number tracking, discards pending frames in
+            the receive queue, and signals a discontinuity to the
+            echo canceller.
         </p>
 
         <p>
-            If the station has lost its WiFi connection, it
-            attempts to rejoin the access point. Otherwise,
-            discovery resumes over the existing wireless network.
-            This allows communication to recover automatically
-            after one speakerphone is disconnected or restarted.
+            If the station has also lost its WiFi connection,
+            it attempts to rejoin the access point. Otherwise,
+            peer discovery resumes over the existing network.
+            This allows the speakerphones to reconnect automatically
+            after either device is restarted.
         </p>
 
         <h2 id="packet">UDP Audio Transmission</h2>
@@ -502,44 +407,20 @@ memcpy(pkt + sizeof(aec_job.seq), tx_pcm,
     aec_job.aec_on ? aec_job.out : aec_job.near;</code></pre>
 
         <p>
-            When echo cancellation is enabled, the transmitted
-            samples are taken from the output of the echo
-            canceller. When disabled, the firmware transmits
-            the preprocessed microphone samples directly.
-            This allows the effect of echo cancellation to be
-            evaluated without changing the packet format or
-            restarting the wireless connection.
+            When echo cancellation is enabled, Core 0 transmits
+            the processed audio. Otherwise, it transmits the
+            high-pass filtered microphone samples directly.
+            This allows us to compare both modes without
+            interrupting the wireless connection.
         </p>
 
         <p>
-            To transmit the packet, Core 0 allocates an lwIP
-            packet buffer (<code>pbuf</code>), copies the
-            application payload into it, and calls
-            <code>udp_sendto()</code> using the IP address
-            obtained during peer discovery.
-        </p>
-
-<pre><code>cyw43_arch_lwip_begin();
-
-struct pbuf *p =
-    pbuf_alloc(PBUF_TRANSPORT, PKT_BYTES, PBUF_RAM);
-
-if (p) {
-    memcpy(p-&gt;payload, pkt, PKT_BYTES);
-
-    udp_sendto(pcb, p, &amp;dst, UDP_PORT);
-
-    pbuf_free(p);
-}
-
-cyw43_arch_lwip_end();</code></pre>
-
-        <p>
-            The packet buffer is released after the transmission
-            call. At the nominal frame rate, each speakerphone
-            submits 125 audio packets per second, corresponding
-            to an application-level bitrate of 258 kbps per
-            direction.
+            Core 0 copies the sequence number and selected
+            audio samples into an lwIP packet buffer and calls
+            <code>udp_sendto()</code> using the destination
+            address obtained during peer discovery. At 125
+            packets per second, each device transmits an
+            application-level bitrate of 258 kb/s.
         </p>
 
         <h2 id="rx-path">Audio Reception</h2>
@@ -572,12 +453,14 @@ cyw43_arch_lwip_end();</code></pre>
         </p>
 
         $$
-        g = s_{\text{received}} - s_{\text{expected}}
+        g = s_{\text{received}} - s_{\text{expected}}.
         $$
 
         <p>
             The difference is calculated using 16-bit modular
             arithmetic and interpreted as a signed value.
+            The following excerpt shows how the firmware
+            handles ordinary sequence gaps and late packets.
         </p>
 
 <pre><code>int16_t gap =
@@ -622,17 +505,18 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
                 <tr>
                     <td>$|g| \geq 1000$</td>
                     <td>Large discontinuity</td>
-                    <td>Accept the new sequence without counting the gap</td>
+                    <td>Accept the new sequence without counting the gap as lost</td>
                 </tr>
             </tbody>
         </table>
 
         <p>
-            For example, as illustrated in Figure 13, if the receiver
-            accepts frame 101 followed by frame 104, it identifies
-            frames 102 and 103 as missing. The firmware increments
-            its loss counter by two and requests two frames of
-            silence before playing frame 104.
+            For example, as illustrated in Figure 13, if the
+            receiver accepts frame 101 followed by frame 104,
+            it identifies frames 102 and 103 as missing. The
+            firmware increments its loss counter by two and
+            requests two frames of silence before playing
+            frame 104.
         </p>
 
         <p>
@@ -641,19 +525,18 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
             We limit the number of inserted frames to three,
             corresponding to 24 ms of silence. This prevents
             a large sequence gap from producing an unnecessarily
-            long period of silence before newly received audio
-            can be played.
+            long interruption before newly received audio can
+            be played.
         </p>
 
         <p>
-            An important consideration when interpreting the
-            loss counter is that the sequence number originates
-            from the transmitter's microphone frame counter.
-            A frame skipped during microphone processing or
-            echo cancellation can therefore produce the same
-            sequence gap as a packet lost during wireless
-            transmission. We account for this distinction when
-            evaluating system performance.
+            Since sequence numbers originate from the transmitter's
+            microphone frame counter, a skipped microphone frame
+            or dropped echo cancellation job can produce the same
+            sequence gap as a packet lost during transmission.
+            This distinction is important when interpreting the
+            measurements presented in
+            <a href="performance.html">System Performance</a>.
         </p>
 
         <h3 id="rx-queue">Receive Queue</h3>
@@ -680,32 +563,22 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
 }</code></pre>
 
         <p>
-            The queue uses separate read and write counters.
-            The difference between these counters determines
-            the number of occupied entries, while the modulo
-            operation maps each counter to a physical position
-            in the circular array.
-        </p>
-
-        <p>
+            The receive queue uses separate read and write
+            counters to track the number of available frames.
             The data memory barrier ensures that the audio
-            samples and associated gap information are written
-            before the updated write counter becomes visible
-            to the main loop.
+            samples and gap information are written before
+            the updated write counter becomes visible to
+            the main loop. If the queue is full, the incoming
+            frame is discarded.
         </p>
 
         <p>
-            Once the incoming data has been copied, the callback
-            releases the original lwIP packet buffer using
-            <code>pbuf_free()</code>. If the receive queue is
-            already full, the incoming frame is discarded.
-        </p>
-
-        <p>
-            Separating packet reception from playback preparation
-            keeps the receive callback relatively short. Operations
-            such as digital gain adjustment, DAC conversion, and
-            silence insertion are performed by the main loop.
+            Once the packet has been processed, the callback
+            releases the original lwIP buffer using
+            <code>pbuf_free()</code>. Digital gain adjustment,
+            DAC conversion, and silence insertion are handled
+            separately by the main loop to keep the receive
+            callback short.
         </p>
 
         <h2 id="prefill">Playback Buffering</h2>
@@ -769,126 +642,72 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
         </div>
 
         <p>
-            Although both buffers contain 16 entries, the
-            playback ring is responsible for maintaining a
-            reserve of audio against variations in packet
-            arrival time. Its occupancy is monitored by the
-            DAC buffer refill routine.
-        </p>
-
-<pre><code>uint32_t fill = ring_wr - ring_rd;
-
-if (buffering &amp;&amp; fill &gt;= PREFILL) {
-    buffering = false;
-}</code></pre>
-
-        <p>
-            During startup, the DAC continues outputting its
-            midscale value while the playback ring accumulates
-            six frames, equivalent to 48 ms of audio. Once
-            this threshold is reached, the firmware begins
-            consuming received audio at a rate of one frame
-            every 8 ms.
+            The playback ring holds up to 16 frames of audio.
+            During startup, the DAC outputs silence until six
+            frames (48 ms) have accumulated. Playback then
+            proceeds at a rate of one frame every 8 ms.
         </p>
 
         <p>
             If the playback ring becomes empty, the firmware
-            resumes outputting silence and waits for the
-            six-frame threshold to be reached again. This
-            prevents repeated interruptions that could occur
-            if playback resumed immediately after receiving
-            a single packet.
+            returns to the buffering state and waits for six
+            frames to accumulate before resuming playback.
+            This reduces repeated interruptions during periods
+            of inconsistent packet delivery.
         </p>
 
         <p>
-            Conversely, if the playback ring reaches its
-            capacity of 16 frames, additional frames submitted
-            to the ring are discarded until space becomes
-            available.
+            If the playback ring reaches its full capacity,
+            additional frames are discarded until space becomes
+            available. The effect of playback buffer occupancy
+            on communication latency is discussed in
+            <a href="performance.html#concurrency">System Performance</a>.
         </p>
 
         <h3 id="drift">Clock Drift</h3>
 
         <p>
-            The two speakerphones operate using independent
-            hardware clocks. Although both devices are configured
-            for a sampling frequency of 16 kHz, small differences
-            in their actual clock frequencies can cause the
-            transmitter and receiver to produce and consume
-            samples at slightly different rates.
+            Each speakerphone uses its own hardware clock.
+            Although both devices are configured for a sampling
+            frequency of 16 kHz, small differences in their
+            actual sampling rates can cause the playback
+            buffer to gradually fill or drain.
         </p>
 
         <p>
-            If the transmitter produces audio more quickly than
-            the receiver consumes it, the playback buffer will
-            gradually fill. If the receiver consumes audio more
-            quickly, the buffer will gradually drain.
-        </p>
-
-        <p>
-            For a fractional sampling frequency difference
-            $\epsilon$, the accumulated difference in sample
-            count after a time $t$ is approximately
-        </p>
-
-        $$
-        \Delta N = f_s \epsilon t.
-        $$
-
-        <p>
-            For example, a hypothetical relative clock difference
-            of 20 parts per million (ppm) would produce a
-            difference of
-        </p>
-
-        $$
-        \Delta N =
-        16000 \times 20 \times 10^{-6} \times 400
-        = 128 \text{ samples}.
-        $$
-
-        <p>
-            This corresponds to one complete audio frame after
-            approximately 6 minutes and 40 seconds. The example
-            illustrates how a small frequency mismatch can
-            accumulate during an extended conversation.
+            For example, a relative clock difference of 20
+            parts per million (ppm) would produce a mismatch
+            of 0.32 samples per second, accumulating to one
+            complete 128-sample frame after approximately
+            6 minutes and 40 seconds.
         </p>
 
         <p>
             Our implementation does not perform adaptive
             resampling or explicit clock synchronization.
-            The finite playback buffer accommodates temporary
-            differences in sample availability, while sustained
-            clock drift can eventually cause an underrun or
-            overflow.
+            Consequently, sustained clock drift could eventually
+            cause a playback buffer underrun or overflow during
+            an extended conversation.
         </p>
 
         <h2 id="lwip-threading">lwIP Synchronization</h2>
 
         <p>
-            One of the challenges of integrating wireless
-            communication with real-time audio processing was
-            coordinating the main application loop with the
-            networking stack.
-        </p>
-
-        <p>
             We linked the firmware against the Pico SDK's
             <code>pico_cyw43_arch_lwip_threadsafe_background</code>
-            library. This configuration allows the wireless
-            driver and lwIP to perform background processing
+            library, allowing the wireless driver and lwIP
+            to process incoming packets in the background
             while the main application continues executing.
         </p>
 
         <p>
-            The receive callback can therefore execute
-            asynchronously with respect to the main loop.
-            To coordinate access to lwIP from application
-            code, we use
+            Since network callbacks can execute asynchronously
+            with respect to the main loop, we surround lwIP
+            operations in the main loop with
             <code>cyw43_arch_lwip_begin()</code> and
-            <code>cyw43_arch_lwip_end()</code> around operations
-            such as creating the UDP control block, allocating
-            packet buffers, and transmitting datagrams.
+            <code>cyw43_arch_lwip_end()</code>. The following
+            example shows the initialization of the UDP
+            control block and receive callback.
         </p>
 
 <pre><code>cyw43_arch_lwip_begin();
@@ -900,18 +719,32 @@ udp_recv(pcb, recv_cb, NULL);
 cyw43_arch_lwip_end();</code></pre>
 
         <p>
-            We also restrict application-level networking
-            operations to Core 0. Core 1 communicates with
-            Core 0 through the shared audio processing structure
-            and multicore FIFO, avoiding direct access to the
-            wireless networking stack.
+            All application-level networking operations are
+            performed on Core 0. Core 1 communicates with
+            Core 0 through shared memory and the multicore
+            FIFO, allowing echo cancellation to run concurrently
+            without directly accessing the networking stack.
+        </p>
+
+        <h2 id="net-tricky">Implementation Challenges</h2>
+
+        <p>
+            One unexpected problem during development was that
+            monitoring wireless signal strength could interfere
+            with audio transmission. We initially queried the
+            received signal strength indicator (RSSI) once per
+            second to evaluate the quality of the wireless link.
+            At larger separations, these queries occasionally
+            blocked Core 0 long enough to interrupt audio
+            processing and packet transmission.
         </p>
 
         <p>
-            This separation allows the echo canceller to continue
-            processing an audio frame while Core 0 services
-            incoming packets, prepares outgoing audio, and
-            manages the playback buffers.
+            Disabling periodic RSSI polling substantially improved
+            communication reliability. We therefore disabled it
+            in the final firmware. A comparison of wireless
+            performance with and without RSSI polling is presented
+            in <a href="performance.html#packet-loss">System Performance</a>.
         </p>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
@@ -929,7 +762,14 @@ cyw43_arch_lwip_end();</code></pre>
 </div>
 
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 
 <script>

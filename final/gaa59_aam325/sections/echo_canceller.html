@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 
@@ -66,32 +65,21 @@
         </header>
 
         <p>
-            Each speakerphone continuously plays audio received
-            from the other device while capturing sound through
-            its own microphone. As a result, some of the audio
-            produced by the speaker is inevitably captured by
-            the microphone and transmitted back to the original
-            user.
+            We implemented the acoustic echo canceller (AEC) on
+            Core 1 of the RP2350 using a 256-tap adaptive filter.
+            The algorithm estimates the acoustic echo captured by
+            the microphone using a reference of the audio played
+            through the local speaker. This estimate is then
+            subtracted from the microphone signal before transmission.
         </p>
 
         <p>
-            To reduce this effect, we implemented an adaptive
-            acoustic echo canceller (AEC) on Core 1 of the
-            RP2350. The algorithm uses a digital reference of
-            the local speaker output to estimate the echo
-            present in the microphone signal and subtracts
-            this estimate before transmission.
-        </p>
-
-        <p>
-            In addition to the normalized least mean squares
-            (NLMS) algorithm described in
-            <a href="high_level_design.html#nlms">High Level Design</a>,
-            our implementation incorporates double-talk detection,
-            a secondary adaptive filter, and residual echo
-            suppression. These mechanisms address some of the
-            difficulties associated with applying adaptive
-            filtering to live speech.
+            Our implementation builds on the normalized least mean
+            squares (NLMS) algorithm described in
+            <a href="high_level_design.html#nlms">High Level Design</a>.
+            We also implemented a secondary adaptive filter,
+            double-talk detection, and residual echo suppression
+            to improve performance during live conversations.
         </p>
 
         <h2 id="core-handoff">Inter-Core Communication</h2>
@@ -259,39 +247,22 @@ aec_job.aec_us = time_us_32() - t0;</code></pre>
         <h2 id="ref-alignment">Playback Reference</h2>
 
         <p>
-            The accuracy of the echo estimate depends on the
-            relationship between the microphone samples and
-            the audio being played through the local speaker.
-            The adaptive filter requires a reference containing
-            the samples responsible for the acoustic echo.
+            The adaptive filter requires a reference signal
+            corresponding to the audio played through the local
+            speaker. Core 0 constructs this reference from the
+            DAC playback history, accounting for digital gain,
+            clipping, playback buffering, and any silence inserted
+            during interruptions in audio delivery.
         </p>
 
         <p>
-            As described in the
+            Before submitting a processing job to Core 1,
+            <code>ref_snapshot_build()</code> selects the 128
+            reference samples corresponding to the microphone
+            acquisition interval. The timestamp-based alignment
+            procedure is described in the
             <a href="audio_io.html#ref-alignment">Audio I/O</a>
-            section, Core 0 reconstructs this reference from
-            a history of the commands prepared for the DAC.
-            This accounts for playback buffering, digital gain,
-            clipping, and any silence inserted during an
-            interruption in audio delivery.
-        </p>
-
-        <p>
-            The function <code>ref_snapshot_build()</code>
-            uses the microphone and DAC completion timestamps
-            to select the appropriate 128 reference samples.
-            Once synchronization has been established, the
-            expected reference position advances by 128 samples
-            per frame. Deviations of up to eight samples are
-            tolerated to accommodate variations in interrupt
-            servicing time.
-        </p>
-
-        <p>
-            Maintaining this alignment allows the adaptive
-            filter to concentrate on estimating the acoustic
-            response of the speaker, microphone, and surrounding
-            environment.
+            section.
         </p>
 
         <h2 id="nlms-impl">NLMS Implementation</h2>
@@ -662,37 +633,29 @@ if (hold_frames) {
 }</code></pre>
 
         <p>
-            When the reference peak exceeds 300 and the
-            microphone peak exceeds 1.5 times the reference
-            peak plus 256, the firmware treats the frame as
-            a potential double-talk event. A microphone peak
-            of 32,000 or greater also triggers the detector,
-            since the signal is approaching the limits of
-            signed 16-bit PCM.
+            The detector identifies a potential double-talk event
+            when the microphone peak exceeds 1.5 times the
+            reference peak plus 256 counts, provided that the
+            reference peak exceeds 300 counts. A microphone peak
+            of 32,000 or greater also triggers the detector to
+            prevent adaptation near clipping.
         </p>
 
         <p>
-            Detection suspends adaptation for 15 frames,
-            corresponding to 120 ms. Each subsequent detection
-            restarts this interval. Adaptation is also disabled
-            when the reference peak is too small to provide
-            sufficient information about the acoustic path.
+            Each detection suspends coefficient updates for
+            <strong>15 frames (120 ms)</strong>. During this
+            interval, the active filter continues estimating
+            and subtracting echo using its existing coefficients.
+            Additional detections restart the 120 ms interval.
         </p>
 
         <p>
-            During this interval, the active filter continues
-            estimating and subtracting echo using its existing
-            coefficients. Freezing adaptation therefore allows
-            both users to continue speaking while protecting
-            the learned acoustic response.
-        </p>
-
-        <p>
-            The detector uses fixed amplitude thresholds and
-            provides an approximate indication of double talk.
-            Its effectiveness depends on factors such as
-            microphone sensitivity, speaker volume, and the
-            distance between the speaker and microphone.
+            Adaptation is also disabled when the reference peak
+            is at or below 300 counts. Since the detector relies
+            on fixed amplitude thresholds, its effectiveness
+            depends on speaker volume, microphone sensitivity,
+            and the relative positions of the speaker and
+            microphone.
         </p>
 
         <h2 id="fallback">Fallback and Gain Ramping</h2>
@@ -844,21 +807,19 @@ float residual = (float)near_end[base + i]
         </p>
 
         <p>
-            To smooth changes in attenuation, the firmware
-            interpolates between the previous gain and the
-            new target gain over the duration of the frame.
+            To avoid abrupt changes in volume, the firmware
+            gradually adjusts the suppression gain from its
+            previous value to the new target over the duration
+            of each frame. The resulting gain is applied to
+            each residual sample before conversion back to
+            signed 16-bit PCM.
         </p>
 
 <pre><code>float suppress_step =
-    (suppress_target - suppress_gain) / (float)count;</code></pre>
+    (suppress_target - suppress_gain) / (float)count;
 
-        <p>
-            The final output is calculated by applying the
-            suppression gain to the residual signal and
-            converting the result back to signed 16-bit PCM.
-        </p>
-
-<pre><code>suppress_gain += suppress_step;
+/* Within the sample processing loop */
+suppress_gain += suppress_step;
 
 out[base + i] = pcm16(suppress_gain * residual);</code></pre>
 
@@ -875,101 +836,58 @@ out[base + i] = pcm16(suppress_gain * residual);</code></pre>
 
         <p>
             The adaptive filter assumes that consecutive entries
-            in its delay line represent consecutive samples in
-            time. A missed microphone frame, dropped processing
-            job, or change in reference alignment can violate
-            this assumption.
+            in its delay line represent consecutive audio samples.
+            A missed microphone frame, dropped processing job,
+            or change in reference alignment can violate this
+            assumption.
         </p>
 
         <p>
-            When a discontinuity occurs, Core 1 clears the
-            reference delay line and resets the associated
-            processing state. Both sets of filter coefficients
-            are retained so that the system does not need to
-            relearn the entire acoustic response after a brief
-            interruption.
+            When a discontinuity occurs, Core 1 calls
+            <code>aec_reset_history()</code> to clear the reference
+            delay line and reset the associated processing state.
+            Both sets of filter coefficients are retained so
+            that the system does not need to relearn the acoustic
+            response after a brief interruption.
         </p>
-
-<pre><code>static inline void clear_history(void) {
-    memset(history, 0, sizeof(history));
-
-    head = 0;
-    history_filled = 0;
-    previous_far_peak = 0.0f;
-
-    correction_gain = 0.0f;
-    hold_frames = 0;
-
-    better_frames = 0;
-    worse_frames = 0;
-
-    suppress_gain = 1.0f;
-}</code></pre>
 
         <p>
             The firmware then collects 256 consecutive valid
-            reference samples to refill the delay line. This
-            requires two complete audio frames, corresponding
-            to 16 ms.
-        </p>
-
-        <p>
-            During this interval, the preprocessed microphone
-            signal is passed directly to the output. Once the
-            delay line has been replenished, the active filter
-            resumes echo estimation and the correction gain
-            gradually increases.
-        </p>
-
-        <p>
-            If the reference itself is unavailable, the firmware
-            similarly bypasses cancellation until valid reference
-            samples become available.
+            reference samples to refill the delay line. During
+            these two frames (16 ms), the preprocessed microphone
+            signal passes directly to the output. Echo cancellation
+            resumes once the delay line has been replenished.
+            The firmware also bypasses cancellation whenever
+            a valid playback reference is unavailable.
         </p>
 
         <h2 id="aec-control">User Control</h2>
 
         <p>
-            To allow direct comparisons between audio with and
-            without echo cancellation, we connected a push button
-            to GPIO 11. The pin is configured with an internal
-            pull-up resistor, and the firmware applies a 25 ms
-            debounce interval.
+            A push button connected to GPIO 11 allows the user
+            to toggle echo cancellation during operation. The
+            firmware applies a 25 ms debounce interval, and the
+            onboard LED indicates whether echo cancellation
+            is enabled.
         </p>
 
         <p>
-            Each button press toggles the variable
-            <code>aec_enabled</code>. The onboard LED indicates
-            whether the speakerphone is transmitting the
-            echo-cancelled signal.
-        </p>
-
-<pre><code>if (pressed) {
-    aec_enabled = !aec_enabled;
-    set_aec_led(aec_enabled);
-}</code></pre>
-
-        <p>
-            Core 1 continues executing the echo cancellation
-            algorithm regardless of the button state. Core 0
-            selects either the processed output or the original
-            preprocessed microphone samples when constructing
-            the outgoing UDP packet.
-        </p>
-
-        <p>
-            This allows the adaptive filter to maintain its
-            learned coefficients while cancellation is bypassed.
-            When the user re-enables cancellation, the system
-            can immediately select the processed output without
-            restarting the adaptive algorithm.
+            Core 1 continues processing audio even when echo
+            cancellation is disabled. Core 0 simply selects
+            between the processed output and the preprocessed
+            microphone samples when constructing the outgoing
+            UDP packet. This allows us to compare both modes
+            without restarting the adaptive filter or losing
+            its learned coefficients.
         </p>
 
         <p>
             Since each speakerphone performs echo cancellation
             on its outgoing audio, toggling the button affects
-            the echo heard by the user at the opposite end of
-            the conversation.
+            the echo heard by the user at the opposite end
+            of the conversation. The results of these comparisons
+            are presented in
+            <a href="aec_results.html#ab-test">Echo Cancellation Results</a>.
         </p>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
@@ -987,7 +905,14 @@ out[base + i] = pcm16(suppress_gain * residual);</code></pre>
 </div>
 
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 
 <script>

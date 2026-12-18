@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 <nav class="topnav" aria-label="Site navigation">
@@ -57,10 +56,12 @@
         </header>
 
         <p>
-            We evaluated the 256-tap dual-filter NLMS acoustic echo canceller and residual echo
-            suppressor using real-time hardware captures of broadband white noise, prerecorded
-            narration, and live double-talk speech. Table 14 summarizes the measured attenuation
-            across all test conditions.
+            We evaluated the effectiveness of our acoustic echo canceller
+            using three types of audio signals: white noise, prerecorded
+            speech, and simultaneous speech from both users. Our goal was
+            to determine how effectively the system could remove acoustic
+            echo while preserving the local user's voice. Table 14
+            summarizes the results.
         </p>
 
         <table>
@@ -115,20 +116,42 @@
 
         <h2 id="setup">Test Setup</h2>
         <p>
-            All acoustic measurements were captured directly from the local Pico 2 W over USB serial
-            using our Python logging and visualization tool, recording three synchronized 16 kHz
-            streams per frame: the local playback reference (<code>far</code>), the 150 Hz
-            high-passed microphone signal before cancellation (<code>near</code>), and the
-            transmitted output after cancellation (<code>out</code>).
+            We collected audio samples directly from the local Pico 2 W
+            over USB serial using our Python logging and visualization
+            tools. Each recorded frame contained three synchronized
+            audio signals sampled at 16 kHz.
         </p>
+
+        <ul>
+            <li>
+                <strong>Playback reference (<code>far</code>).</strong>
+                The audio played through the local speaker.
+            </li>
+            <li>
+                <strong>Microphone input (<code>near</code>).</strong>
+                The microphone signal after the 150 Hz high-pass filter
+                and before echo cancellation.
+            </li>
+            <li>
+                <strong>Transmitted output (<code>out</code>).</strong>
+                The audio transmitted to the other speakerphone,
+                with or without echo cancellation enabled.
+            </li>
+        </ul>
+
         <p>
-            Firmware ran with a playback digital gain shift of 2 (4× amplitude before 12-bit
-            DAC clamping), the 150 Hz Butterworth microphone high-pass filter, and the 256-tap
-            dual-filter NLMS canceller with residual echo suppression. For direct echo tests, the
-            remote microphone picked up the test stimulus and transmitted it over WiFi to the local
-            speaker while the remote speaker remained off. Toggling GPIO 11 on the local board
-            switched the transmitted stream between the raw high-passed microphone and the processed
-            AEC output while filter adaptation continued running in the background.
+            For the single-talk experiments, the remote microphone
+            captured the test audio and transmitted it over WiFi to
+            the local speaker. The remote speaker was kept off to
+            prevent acoustic feedback between the two devices.
+        </p>
+
+        <p>
+            We used the push button on GPIO 11 to enable and disable
+            echo cancellation during testing. The adaptive filter
+            continued running in the background during bypass,
+            allowing us to compare processed and unprocessed audio
+            under the same acoustic conditions.
         </p>
 
         <h2 id="waveforms">Time-Domain Waveforms</h2>
@@ -186,7 +209,7 @@
             </a>
         </div>
 
-        <h2 id="erle-results">ERLE</h2>
+        <h2 id="erle-results">Echo Return Loss Enhancement (ERLE)</h2>
         <p>
             During far-end single talk, the system achieved <strong>18.97 dB</strong> and
             <strong>16.48 dB</strong> of echo reduction across the two sustained white-noise
@@ -207,15 +230,30 @@
             after both the adaptive FIR filter and the residual echo suppressor.
         </p>
         <p>
-            Figure 23 plots ERLE in 250 ms non-overlapping windows across the white-noise trial
-            (zero packet gaps). Because the adaptive filter continues updating during bypass,
-            toggling AEC on switches immediately to already-converged weights, jumping from 0.00 dB
-            in bypass to 16 to 22 dB within a single window. Across all qualifying active frames
-            (reference RMS above 50 counts), pooled reduction was 13.59 dB for white noise and
-            5.96 dB for speech (the speech trial also saw 5.19% sequence gaps, with capture
-            discontinuities clustered between phrases from 15.3 to 17.7 s). Near 54 s, the white
-            noise source turned off, so the curve returns to 0 dB as only ambient room noise
-            remains.
+            Figure 23 shows the ERLE calculated over consecutive
+            250 ms intervals during the 60 s white-noise experiment.
+            With AEC disabled, the transmitted signal matches the
+            microphone input, resulting in an ERLE of 0 dB. When
+            AEC was enabled, the ERLE increased to approximately
+            <strong>16 to 22 dB</strong> within the first 250 ms
+            interval. This rapid transition was possible because
+            the adaptive filter continued updating during bypass.
+        </p>
+
+        <p>
+            Across all AEC-enabled frames with a playback reference
+            RMS above 50 counts, the overall echo reduction was
+            <strong>13.59 dB for white noise</strong> and
+            <strong>5.96 dB for prerecorded speech</strong>.
+            The white-noise experiment experienced no sequence gaps,
+            while the speech experiment experienced 5.19% sequence
+            gaps, concentrated between 15.3 and 17.7 s.
+        </p>
+
+        <p>
+            Near the 54 s mark, the white noise was switched off.
+            With little remaining acoustic echo to cancel, the
+            measured level reduction returned to approximately 0 dB.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -238,19 +276,36 @@
 
         <h2 id="speech-return">End-to-End Speech Return</h2>
         <p>
-            To measure what the caller actually hears back across the full wireless link, we
-            transmitted the same prerecorded narration twice from the local board (zero packet
-            gaps in both runs) with remote AEC toggled OFF and ON. Aligning the two 7 s windows
-            via cross-correlation and compensating for the 266.9 ms round-trip delay yields
-            <strong>12.03 dB</strong> of gain-normalized end-to-end echo reduction
-            (approximately 93.7% less returned signal power).
+            The previous experiments measured echo reduction directly
+            on the device performing cancellation. We also wanted to
+            determine how much of a user's own voice would return
+            to their speakerphone during normal operation.
         </p>
+
         <p>
-            As shown in Figure 24, the transmitted speech envelopes matched closely between runs
-            (213.61 RMS counts with remote AEC OFF vs. 212.51 with remote AEC ON, a 0.05 dB
-            difference), while the returning audio dropped from 465.43 RMS counts to 115.89 RMS
-            counts. This complements the 11.31 dB direct single-board speech ERLE by confirming
-            comparable reduction after the full speaker, microphone, and WiFi return path.
+            We transmitted the same prerecorded narration twice from
+            the local device, first with echo cancellation disabled
+            on the remote device and then with it enabled. Both
+            trials experienced zero sequence gaps. We aligned the
+            two 7 s recordings using cross-correlation and accounted
+            for the measured 266.9 ms round-trip delay.
+        </p>
+
+        <p>
+            As shown in Figure 24, the transmitted speech levels
+            differed by only 0.05 dB between trials. However, the
+            RMS amplitude of the returning audio decreased from
+            465.43 to 115.89 counts when remote echo cancellation
+            was enabled.
+        </p>
+
+        <p>
+            After accounting for the small difference in transmitted
+            speech levels, we measured an end-to-end echo reduction
+            of <strong>12.03 dB</strong>, corresponding to a
+            <strong>93.7% reduction in returned signal power</strong>.
+            This result was consistent with the 11.31 dB reduction
+            observed during the single-device speech experiment.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -273,23 +328,39 @@
 
         <h2 id="dtd-results">Double-Talk Behavior</h2>
         <p>
-            During simultaneous speech, near-end audio passed through without heavy attenuation.
-            Across the overlap window, the peak-ratio double-talk detector froze adaptation on
-            <strong>6.72%</strong> of frames; on the remaining overlap frames, strong near-end
-            speech kept the removed-energy fraction low (leaving residual suppression inactive)
-            while the dual-filter promotion check prevented diverging candidate weights from
-            overwriting the active filter. Figure 25 and Table 15 break down a 40 s live test
-            (zero packet gaps, zero microphone misses, one reference resync) combining remote
-            prerecorded narration with live local speech.
+            An important requirement of a full-duplex speakerphone
+            is that both users can speak simultaneously without
+            having their voices suppressed by the echo canceller.
+            To evaluate this behavior, we conducted a 40 s experiment
+            combining prerecorded speech from the remote device with
+            live speech from the local user.
         </p>
+
         <p>
-            When only the remote narrator spoke (6 to 12 s), the canceller reduced the echo by
-            <strong>17.34 dB</strong>. When the local user spoke over the remote audio (16 to
-            21 s), total level reduction dropped to <strong>0.30 dB</strong>, keeping the
-            transmitted output closely aligned with the microphone level. During local-only speech
-            (24 to 30 s), the level change was <strong>−0.08 dB</strong>, confirming transparent
-            pass-through. Note that during overlap, total RMS level change confirms the absence of
-            aggressive attenuation rather than isolating near-end voice fidelity from residual echo.
+            Figure 25 shows the recorded signal levels during three
+            intervals of the experiment. When only the remote
+            narrator was speaking, the echo canceller reduced the
+            microphone signal by <strong>17.34 dB</strong>.
+            When both users were speaking simultaneously, the
+            overall reduction dropped to <strong>0.30 dB</strong>.
+            During local-only speech, the microphone and transmitted
+            signal levels differed by just <strong>0.08 dB</strong>.
+        </p>
+
+        <p>
+            The double-talk detector suspended adaptation during
+            6.72% of the overlapping speech frames. Throughout
+            the experiment, we recorded zero sequence gaps, zero
+            missed microphone frames, and one playback reference
+            resynchronization.
+        </p>
+
+        <p>
+            These results indicate that the echo canceller did
+            not heavily attenuate the overall audio signal during
+            simultaneous speech. The RMS measurements alone cannot
+            distinguish between local speech and any remaining
+            acoustic echo.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -355,14 +426,15 @@
             captures from our live serial visualizer during continuous white-noise playback.
         </p>
         <p>
-            With AEC enabled (Figure 26), the transmitted trace flattens relative to the microphone
-            trace and live ERLE tracks near <strong>20.7 dB</strong>. With AEC bypassed (Figure 27),
-            the transmitted waveform mirrors the microphone trace at <strong>0.0 dB</strong> ERLE.
-            In both captures, the status bar reports <code>Core 1 5716 / 8000 µs</code>,
-            confirming that Core 1 continues updating filter weights during bypass so re-enabling
-            cancellation takes effect immediately without reconvergence delay.
+            With AEC enabled (Figure 26), the transmitted waveform
+            has a considerably smaller amplitude than the microphone
+            signal, with a live ERLE of <strong>20.7 dB</strong>.
+            When AEC is disabled (Figure 27), the transmitted
+            waveform matches the microphone input, resulting in
+            an ERLE of <strong>0.0 dB</strong>. Core 1 continues
+            processing audio in both modes, allowing cancellation
+            to resume without restarting the adaptive filter.
         </p>
-
         <figure class="figure figure-zoomable">
             <a href="#zoom-vis-on">
                 <img src="../figures/vis_on.png"
@@ -398,32 +470,39 @@
         </div>
 
         <h2 id="limitations">Limitations</h2>
+
         <p>
-            Several architectural and acoustic constraints bound the achievable cancellation on the
-            RP2350:
+            Although the echo canceller performed well during
+            sustained white-noise playback, its effectiveness
+            varied with the audio signal and acoustic environment.
+            Several factors limited its performance.
         </p>
+
         <ul>
             <li>
-                <strong>16 ms filter tail:</strong> At 16 kHz, 256 taps model only the first 16 ms
-                of the room impulse response. Direct acoustic coupling and early reflections are
-                captured, but longer room reverberation tails remain unmodeled.
+                <strong>Filter length.</strong>
+                The 256-tap adaptive filter models 16 ms of the
+                acoustic impulse response. Reflections arriving
+                beyond this interval cannot be fully represented
+                by the filter.
             </li>
             <li>
-                <strong>Linearity assumption:</strong> An adaptive FIR filter cancels only linear
-                echo paths. Nonlinear speaker distortion, enclosure vibration, and 12-bit DAC
-                clipping at high playback gain leave residual energy that linear subtraction cannot
-                remove.
+                <strong>Speaker distortion.</strong>
+                The adaptive FIR filter assumes a linear
+                relationship between the playback reference
+                and the acoustic echo. Nonlinear distortion
+                introduced by the speaker, particularly at
+                higher volumes, can reduce cancellation
+                performance.
             </li>
             <li>
-                <strong>Transient and speech excitation:</strong> Speech is non-stationary and
-                narrowband compared to white noise, yielding lower sustained ERLE (11.3 dB vs.
-                16.5 to 19.0 dB), and brief impulsive sounds such as finger snaps pass too quickly
-                for the adaptive filter to track.
-            </li>
-            <li>
-                <strong>No clock drift compensation:</strong> The system relies on its 8-sample
-                reference alignment tolerance and discontinuity resets rather than continuous
-                sample-rate drift estimation between independent oscillator clocks.
+                <strong>Variation in audio content.</strong>
+                White noise provides continuous excitation across
+                a broad range of frequencies, while speech varies
+                considerably in amplitude and frequency content.
+                We observed lower sustained echo reduction during
+                speech and some audible residual echo during
+                brief sounds such as finger snaps.
             </li>
         </ul>
 
@@ -440,7 +519,14 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026  ·  Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 <script>
 window.MathJax = {

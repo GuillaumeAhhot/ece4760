@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Source+Code+Pro:wght@400;600&display=swap">
     <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../draft.css"> <!-- DELETE before submission -->
 </head>
 <body>
 <nav class="topnav" aria-label="Site navigation">
@@ -59,21 +58,24 @@
         </header>
 
         <p>
-            Both speakerphone nodes use identical hardware and run the same firmware binary; the only
-            physical difference between the access point (AP) and station (STA) units is a single
-            role-select jumper on GPIO 5. Each node combines a Raspberry Pi Pico 2 W, an INMP441
-            digital I2S MEMS microphone, an MCP4822 12-bit SPI DAC, a tactile push button, and a
-            powered external speaker, all assembled on a solderless breadboard and powered over 5 V
-            USB.
+            Both speakerphone nodes use identical hardware and run the same
+            firmware binary. The only physical difference between the access
+            point (AP) and station (STA) units is a single role-select jumper
+            on GPIO 5. Each node consists of a Raspberry Pi Pico 2 W, an
+            INMP441 digital I2S MEMS microphone, an MCP4822 12-bit SPI DAC,
+            and a tactile push button assembled on a solderless breadboard.
+            Audio playback is provided by an external powered speaker
+            connected through a 3.5 mm audio jack.
         </p>
 
         <h2 id="overview">Overview</h2>
         <p>
-            Keeping the external circuitry minimal allowed us to build two matched units quickly
-            while leaving audio capture and playback timing to the RP2350's PIO and DMA peripherals.
-            The Pico 2 W's onboard 3.3 V regulator supplies both the INMP441 microphone and the
-            MCP4822 DAC, while the external speaker uses its own power supply to avoid loading the
-            microcontroller's 3.3 V rail.
+            Keeping the external circuitry minimal allowed us to build two
+            identical units while leaving audio capture and playback timing
+            to the RP2350's PIO and DMA peripherals. Each Pico 2 W is powered
+            over USB, with its onboard 3.3 V regulator supplying both the
+            INMP441 microphone and the MCP4822 DAC. The external speakers
+            are powered separately over USB.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -161,14 +163,21 @@
 
         <h2 id="speaker">Speaker</h2>
         <p>
-            Each DAC output drives a powered Amazon Basics V216US desktop speaker over a 3.5 mm
-            audio jack. Because the speaker is USB-powered separately from the Pico's 3.3 V
-            regulator, audio playback does not load the microcontroller supply rail. During testing,
-            we kept the speaker at a moderate volume setting to avoid nonlinear speaker distortion
-            and to keep acoustic feedback manageable when AEC is toggled off. Each speaker sat a
-            few inches from its node's INMP441 microphone: far enough apart to avoid runaway
-            positive feedback, but close enough that the speaker's output coupled strongly into
-            the microphone, producing an echo that the AEC had to remove.
+            For audio playback, we used Amazon Basics V216US powered desktop
+            speakers that were already available in the ECE 4760 laboratory.
+            These provided a convenient means of testing audio playback
+            without having to construct a separate amplifier circuit.
+            Each speaker connects to the analog output of the MCP4822
+            through a 3.5 mm audio jack and receives power through USB.
+        </p>
+
+        <p>
+            During testing, we kept the speakers at a moderate volume to
+            limit distortion and acoustic feedback. Each speaker was
+            positioned a few inches from its corresponding INMP441
+            microphone, allowing the microphone to pick up the speaker's
+            output and providing an acoustic echo path for evaluating
+            the echo canceller.
         </p>
 
         <h2 id="controls">Button, LED, and Role Jumper</h2>
@@ -198,13 +207,13 @@
 
         <h2 id="pinmap">Pin Map</h2>
         <p>
-            Table 1 lists all GPIO connections implemented in <code>pico_phone.c</code>. Both nodes
+            Table H1 lists all GPIO connections implemented in <code>pico_phone.c</code>. Both nodes
             share this exact pinout, with the GPIO 5 jumper installed only on the AP unit.
         </p>
 
         <table>
             <caption>
-                Table 1. Raspberry Pi Pico 2 W GPIO assignments per speakerphone node.
+                Table H1. Raspberry Pi Pico 2 W GPIO assignments per speakerphone node.
             </caption>
             <thead>
                 <tr>
@@ -228,14 +237,14 @@
 
         <h2 id="bom">Parts List</h2>
         <p>
-            Table 2 lists the hardware components for the two-node speakerphone pair. The INMP441
+            Table H2 lists the hardware components for the two-node speakerphone pair. The INMP441
             microphone breakouts were purchased as a 3-pack from Amazon ($8.99; two used), and all
             remaining parts came from ECE 4760 lab stock.
         </p>
 
         <table>
             <caption>
-                Table 2. Bill of materials for the two-node speakerphone system.
+                Table H2. Bill of materials for the two-node speakerphone system.
             </caption>
             <thead>
                 <tr>
@@ -298,15 +307,19 @@
             the edge of the board for convenient cable access. However, that orientation positioned
             the Pico's onboard 2.4 GHz PCB antenna in the middle of the breadboard, with the
             MCP4822 DAC, jumper wires, and breadboard power strips sitting directly in front of the
-            antenna. The surrounding metal and components obstructed and detuned the 2.4 GHz RF
-            path, causing WiFi connectivity issues even at very short distances.
+            antenna. The proximity of conductive components and breadboard contacts
+            to the antenna likely affected its radiation characteristics
+            and contributed to the connectivity problems we observed,
+            even at short distances.
         </p>
         <p>
             We rebuilt both breadboards to orient the Pico 2 W with its antenna clear at the edge
             of the board, keeping the DAC, microphone, and the I2S (1.024 MHz) and SPI (10 MHz)
-            jumper runs behind the microcontroller and away from the antenna. Reorienting the antenna
-            resolved the short-range link dropouts and made both nodes reliable across our 1 m to
-            15 m wireless tests.
+            jumper runs behind the microcontroller and away from the antenna. Reorienting the antenna resolved the short-range connectivity
+            problems and allowed us to establish communication at distances
+            of up to 15 m. The remaining effects of distance on frame loss
+            and playback stability are discussed in the
+            <a href="performance.html">System Performance</a> section.
         </p>
 
         <figure class="figure figure-zoomable">
@@ -404,7 +417,14 @@
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026  ·  Cornell University
+    <p class="footer-brand">pico_phone</p>
+    <p class="footer-authors">
+        Guillaume Ah-Hot (gaa59) &middot; Aariv Mody (aam325)
+    </p>
+    <p class="footer-course">
+        ECE 4760 &middot; Cornell University &middot; Fall 2026
+    </p>
+    <a href="#" class="footer-top">&uarr; Back to top</a>
 </footer>
 <script>
 window.MathJax = {

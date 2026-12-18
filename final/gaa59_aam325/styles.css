@@ -494,15 +494,51 @@ mjx-container:not([display="true"]) svg {
     font-weight: normal;
 }
 
-/* ── Footer ─────────────────────────────────────────────────── */
+/* ── Footer ───────────────────────────────────────────────── */
+
 .site-footer {
-    margin-top: 4rem;
-    padding: 1.5rem;
-    background: var(--bg-offset);
-    border-top: 1px solid var(--rule);
+    margin-top: 3rem;
+    padding: 2rem 1.5rem 1.75rem;
+    background: var(--navy);
+    border-top: 3px solid var(--gold);
     text-align: center;
+    color: #fff;
+}
+
+.footer-brand {
+    margin: 0 0 0.5rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--gold-light);
+}
+
+.footer-authors {
+    margin: 0.2rem 0;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.95);
+}
+
+.footer-course {
+    margin: 0.2rem 0;
+    font-size: 0.88rem;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+.footer-top,
+.footer-top:visited {
+    display: inline-block;
+    margin-top: 1rem;
     font-size: 0.85rem;
-    color: var(--text-muted);
+    font-weight: 600;
+    color: var(--gold-light);
+    text-decoration: none;
+    transition: color 0.15s;
+}
+
+.footer-top:hover {
+    color: #fff;
+    text-decoration: underline;
 }
 
 /* ── Responsive ─────────────────────────────────────────────── */
@@ -801,4 +837,22 @@ mjx-container[display="true"] {
         max-width: 800px;
         margin: 0 auto;
     }
+}
+
+.zoom-overlay img {
+    background-color: #fff;
+}
+
+/* Task breakdown and other lists within tables */
+td ul {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+td ul li {
+    margin-bottom: 0.25rem;
+}
+
+td ul li:last-child {
+    margin-bottom: 0;
 }
