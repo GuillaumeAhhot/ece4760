@@ -134,7 +134,7 @@
         <h2 id="waveforms">Time-Domain Waveforms</h2>
         <p>
             During steady-state white noise playback, the echo canceller reduced the microphone
-            echo waveform to near the ambient noise floor. Figure 17 shows a 500 ms excerpt from
+            echo waveform to near the ambient noise floor. Figure 21 shows a 500 ms excerpt from
             19.0 to 19.5 s of the white-noise trial. While the local speaker plays a broadband
             reference spanning roughly ±4,000 PCM counts, the local microphone captures an
             acoustic echo around ±300 PCM counts; after cancellation, the transmitted signal
@@ -147,7 +147,7 @@
                      alt="Stacked 500 ms time-domain waveforms of speaker reference, microphone before AEC, and transmitted audio after AEC during white noise playback.">
             </a>
             <figcaption>
-                Figure 17. Synchronized 500 ms excerpt (19.0 to 19.5 s) from the white-noise trial.
+                Figure 21. Synchronized 500 ms excerpt (19.0 to 19.5 s) from the white-noise trial.
                 The microphone and transmitted traces share the same ±500 PCM vertical scale,
                 while the speaker reference uses a wider ±5,000 PCM scale.
             </figcaption>
@@ -161,7 +161,7 @@
         <h2 id="spectrograms">Spectrograms</h2>
         <p>
             Echo reduction extends across the full active speech and speaker passband from roughly
-            150 Hz to 4 kHz. Figure 18 compares spectrograms of the microphone input and transmitted
+            150 Hz to 4 kHz. Figure 22 compares spectrograms of the microphone input and transmitted
             output over the entire 60 s white-noise trial on a shared power scale (512-sample Hann
             window, 128-sample hop). Whenever local AEC is enabled (16.96 to 31.77 s and 41.30 to
             60 s), broadband spectral energy drops sharply across all frequencies excited by the
@@ -174,7 +174,7 @@
                      alt="Before and after spectrograms of the 60 second white noise trial showing broadband attenuation during both AEC-on intervals.">
             </a>
             <figcaption>
-                Figure 18. Microphone (top) and transmitted output (bottom) spectrograms over the
+                Figure 22. Microphone (top) and transmitted output (bottom) spectrograms over the
                 60 s white-noise trial on a common power density scale (16 kHz sampling, 512-sample
                 Hann window, 128-sample hop). Bars indicate AEC-enabled intervals; the white-noise
                 stimulus stopped near 54 s.
@@ -207,7 +207,7 @@
             after both the adaptive FIR filter and the residual echo suppressor.
         </p>
         <p>
-            Figure 19 plots ERLE in 250 ms non-overlapping windows across the white-noise trial
+            Figure 23 plots ERLE in 250 ms non-overlapping windows across the white-noise trial
             (zero packet gaps). Because the adaptive filter continues updating during bypass,
             toggling AEC on switches immediately to already-converged weights, jumping from 0.00 dB
             in bypass to 16 to 22 dB within a single window. Across all qualifying active frames
@@ -224,7 +224,7 @@
                      alt="ERLE in dB over 60 seconds showing 18.97 dB and 16.48 dB sustained reduction during the two AEC-enabled windows.">
             </a>
             <figcaption>
-                Figure 19. Echo reduction over time in 250 ms windows during the white-noise trial.
+                Figure 23. Echo reduction over time in 250 ms windows during the white-noise trial.
                 Shaded regions mark AEC-enabled transmission; horizontal bars report pooled power
                 ratios over 18 to 30 s (18.97 dB) and 42 to 53 s (16.48 dB). White noise stopped
                 near 54 s.
@@ -246,7 +246,7 @@
             (approximately 93.7% less returned signal power).
         </p>
         <p>
-            As shown in Figure 20, the transmitted speech envelopes matched closely between runs
+            As shown in Figure 24, the transmitted speech envelopes matched closely between runs
             (213.61 RMS counts with remote AEC OFF vs. 212.51 with remote AEC ON, a 0.05 dB
             difference), while the returning audio dropped from 465.43 RMS counts to 115.89 RMS
             counts. This complements the 11.31 dB direct single-board speech ERLE by confirming
@@ -259,7 +259,7 @@
                      alt="Two-panel plot comparing sent speech and returned audio RMS levels in dBFS over a 7 second aligned narration window with remote AEC off versus on, showing 12.03 dB lower returned audio with AEC enabled.">
             </a>
             <figcaption>
-                Figure 20. End-to-end speech return across two matched trials (0% packet gaps),
+                Figure 24. End-to-end speech return across two matched trials (0% packet gaps),
                 aligned by cross-correlation and compensated for the 266.9 ms round-trip delay.
                 Sent speech levels matched within 0.05 dB (top), while returned audio dropped by
                 12.03 dB with remote AEC enabled (bottom).
@@ -278,7 +278,7 @@
             <strong>6.72%</strong> of frames; on the remaining overlap frames, strong near-end
             speech kept the removed-energy fraction low (leaving residual suppression inactive)
             while the dual-filter promotion check prevented diverging candidate weights from
-            overwriting the active filter. Figure 21 and Table 15 break down a 40 s live test
+            overwriting the active filter. Figure 25 and Table 15 break down a 40 s live test
             (zero packet gaps, zero microphone misses, one reference resync) combining remote
             prerecorded narration with live local speech.
         </p>
@@ -298,7 +298,7 @@
                      alt="100 ms RMS levels of speaker reference, microphone, and transmitted output across remote-only, overlap, and local-only speech intervals.">
             </a>
             <figcaption>
-                Figure 21. 100 ms RMS levels during the double-talk test. Shaded intervals highlight
+                Figure 25. 100 ms RMS levels during the double-talk test. Shaded intervals highlight
                 remote-only speech (17.3 dB reduction), simultaneous overlap (0.3 dB), and local-only
                 speech (−0.1 dB).
             </figcaption>
@@ -312,7 +312,7 @@
         <table>
             <caption>
                 Table 15. RMS signal levels and total level reduction across the three activity
-                intervals in Figure 21.
+                intervals in Figure 25.
             </caption>
             <thead>
                 <tr>
@@ -351,12 +351,12 @@
         <h2 id="ab-test">AEC On/Off Comparison</h2>
         <p>
             Pressing the GPIO 11 button toggles the transmitted stream immediately between processed
-            and bypassed audio for side-by-side A/B evaluation. Figures 22 and 23 show illustrative
+            and bypassed audio for side-by-side A/B evaluation. Figures 26 and 27 show illustrative
             captures from our live serial visualizer during continuous white-noise playback.
         </p>
         <p>
-            With AEC enabled (Figure 22), the transmitted trace flattens relative to the microphone
-            trace and live ERLE tracks near <strong>20.7 dB</strong>. With AEC bypassed (Figure 23),
+            With AEC enabled (Figure 26), the transmitted trace flattens relative to the microphone
+            trace and live ERLE tracks near <strong>20.7 dB</strong>. With AEC bypassed (Figure 27),
             the transmitted waveform mirrors the microphone trace at <strong>0.0 dB</strong> ERLE.
             In both captures, the status bar reports <code>Core 1 5716 / 8000 µs</code>,
             confirming that Core 1 continues updating filter weights during bypass so re-enabling
@@ -369,7 +369,7 @@
                      alt="Live serial visualizer screenshot with AEC enabled showing 20.7 dB ERLE, flattened transmitted audio, and Core 1 execution at 5716 microseconds.">
             </a>
             <figcaption>
-                Figure 22. Live visualizer capture with local AEC enabled during white-noise
+                Figure 26. Live visualizer capture with local AEC enabled during white-noise
                 playback, showing 20.7 dB live ERLE and Core 1 runtime at 5,716 µs of the
                 8,000 µs frame budget.
             </figcaption>
@@ -386,7 +386,7 @@
                      alt="Live serial visualizer screenshot with AEC disabled showing 0.0 dB ERLE, matching microphone and transmitted waveforms, and Core 1 still running at 5716 microseconds.">
             </a>
             <figcaption>
-                Figure 23. Live visualizer capture with local AEC bypassed, showing 0.0 dB ERLE
+                Figure 27. Live visualizer capture with local AEC bypassed, showing 0.0 dB ERLE
                 while Core 1 continues running adaptation in the background at 5,716 µs per
                 frame.
             </figcaption>
@@ -441,8 +441,6 @@
 </div>
 <footer class="site-footer">
     ECE 4760, Fall 2026  ·  Cornell University
-     · 
-    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 <script>
 window.MathJax = {

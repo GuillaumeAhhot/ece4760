@@ -185,7 +185,7 @@ if (!multicore_fifo_push_timeout_us(1, 0)) {
                      multicore FIFO.">
             </a>
             <figcaption>
-                Figure 10. Coordination between Core 0 and Core 1
+                Figure 14. Coordination between Core 0 and Core 1
                 during echo cancellation. The multicore FIFO
                 notifies Core 1 when a new frame is available,
                 while the shared state variable indicates when
@@ -513,7 +513,7 @@ for (int k = 0; k &lt; TAPS; k++) {
                      selection.">
             </a>
             <figcaption>
-                Figure 11. Active and candidate filter architecture.
+                Figure 15. Active and candidate filter architecture.
                 Both filters use the same playback reference.
                 The candidate filter adapts independently, and its
                 coefficients are copied into the active filter
@@ -812,7 +812,7 @@ float residual = (float)near_end[base + i]
                      by the active echo filter.">
             </a>
             <figcaption>
-                Figure 12. Target residual suppression gain when
+                Figure 16. Target residual suppression gain when
                 suppression is enabled. The gain decreases linearly
                 as the estimated fraction of removed microphone
                 energy increases from 20% to 75%.
@@ -988,8 +988,6 @@ out[base + i] = pcm16(suppress_gain * residual);</code></pre>
 
 <footer class="site-footer">
     ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
-    &nbsp;&middot;&nbsp;
-    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 
 <script>

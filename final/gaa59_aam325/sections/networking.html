@@ -334,7 +334,7 @@ if (p) {
                      and bidirectional audio transmission.">
             </a>
             <figcaption>
-                Figure 7. Example of network initialization and
+                Figure 11. Example of network initialization and
                 peer discovery. Once the destination addresses
                 are known, both devices continuously exchange
                 audio using UDP unicast.
@@ -425,7 +425,7 @@ if (p) {
                      bytes of signed PCM audio samples.">
             </a>
             <figcaption>
-                Figure 8. UDP audio payload format. Each 258-byte
+                Figure 12. UDP audio payload format. Each 258-byte
                 payload contains a 16-bit sequence number and
                 8 ms of uncompressed audio.
             </figcaption>
@@ -628,7 +628,7 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
         </table>
 
         <p>
-            For example, as illustrated in Figure 9, if the receiver
+            For example, as illustrated in Figure 13, if the receiver
             accepts frame 101 followed by frame 104, it identifies
             frames 102 and 103 as missing. The firmware increments
             its loss counter by two and requests two frames of
@@ -753,7 +753,7 @@ else if (gap &lt; 0 &amp;&amp; gap &gt; -1000) {
                      DAC conversion, and continuous playback.">
             </a>
             <figcaption>
-                Figure 9. Receive and playback buffering. Incoming
+                Figure 13. Receive and playback buffering. Incoming
                 PCM frames are queued before conversion to DAC
                 commands. Missing frames are represented by
                 silence, and playback begins once six frames
@@ -930,8 +930,6 @@ cyw43_arch_lwip_end();</code></pre>
 
 <footer class="site-footer">
     ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
-    &nbsp;&middot;&nbsp;
-    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 
 <script>

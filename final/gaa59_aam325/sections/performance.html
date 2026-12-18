@@ -110,7 +110,7 @@
             deadline overruns and only one dropped job.
         </p>
         <p>
-            As shown in Figure 13, execution time is sharply bimodal. Frames with frozen adaptation
+            As shown in Figure 17, execution time is sharply bimodal. Frames with frozen adaptation
             cluster around a median of 1.73 ms (evaluating only the active filter), whereas active
             training frames cluster around 5.71 ms because they also evaluate the candidate filter
             and update its 256 coefficients.
@@ -122,7 +122,7 @@
                      alt="Histogram of Core 1 AEC execution times across seven acoustic runs showing bimodal peaks at 1.73 ms and 5.71 ms well below the 8 ms deadline.">
             </a>
             <figcaption>
-                Figure 13. Core 1 AEC execution time across 42,344 logged frames (0.1 ms bins) compared
+                Figure 17. Core 1 AEC execution time across 42,344 logged frames (0.1 ms bins) compared
                 against the 8 ms frame deadline. Peak labels show group medians by training state; the
                 99th percentile was 5.72 ms and the maximum was 5.76 ms.
             </figcaption>
@@ -145,7 +145,7 @@
         <p>
             To measure this directly on the hardware, we muted the local speaker, left the remote
             speaker on with remote AEC bypassed, and cross-correlated the locally transmitted PCM
-            against the returning local DAC reference (Figure 14). Breaking down the delay shows that
+            against the returning local DAC reference (Figure 18). Breaking down the delay shows that
             playback buffering dominates:
         </p>
         <ul>
@@ -173,7 +173,7 @@
                      alt="Normalized cross-correlation versus round-trip delay showing peaks at 266.9 ms for speech and 280.5 ms and 280.9 ms for white noise.">
             </a>
             <figcaption>
-                Figure 14. Normalized cross-correlation between transmitted local PCM and returning local
+                Figure 18. Normalized cross-correlation between transmitted local PCM and returning local
                 DAC reference with remote AEC bypassed. Speech window covers 6 to 13 s; white-noise
                 windows cover 6 to 14 s and 33 to 39 s.
             </figcaption>
@@ -195,7 +195,7 @@
         </p>
         <p>
             We tested four separations (1 m, 5 m, 10 m, and 15 m) on WiFi channel 11 for 60 s per
-            trial with speakers disconnected (Figure 15 and Table 13). Sequence gap percentage is
+            trial with speakers disconnected (Figure 19 and Table 13). Sequence gap percentage is
             computed from counter increments as $100 \times \text{lost} / (\text{rx} + \text{lost})$,
             which captures both radio drops and any skipped sender frames. Wireless stability also
             depended on initial link quality: the 10 m runs were recorded after reconnecting from a
@@ -209,7 +209,7 @@
                      alt="Two-panel plot of local RSSI mean and range and sequence gap percentage versus distance from 1 m to 15 m with RSSI polling enabled and disabled.">
             </a>
             <figcaption>
-                Figure 15. Local RSSI (top, mean and observed range with polling enabled) and audio
+                Figure 19. Local RSSI (top, mean and observed range with polling enabled) and audio
                 sequence gaps (bottom, polling enabled vs. disabled) across 60 s trials on channel 11.
                 The lower y-axis is linear through 0.1% and logarithmic above; the two zero markers at
                 1 m are offset horizontally for visibility.
@@ -223,7 +223,7 @@
 
         <table>
             <caption>
-                Table 13. Summary of 60 s distance trials on channel 11 (Figure 15).
+                Table 13. Summary of 60 s distance trials on channel 11 (Figure 19).
             </caption>
             <thead>
                 <tr>
@@ -275,7 +275,7 @@
             248 ms of rebuffering silence.
         </p>
         <p>
-            Figure 16 shows why brief wireless stalls increase steady-state latency. During the 5 m
+            Figure 20 shows why brief wireless stalls increase steady-state latency. During the 5 m
             polling-disabled run, a 177.8 ms pause in packet arrivals drained the 6-frame playback
             queue to zero (128 ms of silence in that event; 144 ms across the minute). When delayed
             packets arrived in a burst at 47.94 s, the 16-frame ring filled to capacity and remained
@@ -289,7 +289,7 @@
                      alt="Playback ring occupancy and packet arrival ticks during a 177.8 ms stall at 5 m showing the queue draining from 6 frames to empty and then filling to 16 frames.">
             </a>
             <figcaption>
-                Figure 16. Playback ring occupancy and packet arrival ticks during a 177.8 ms arrival
+                Figure 20. Playback ring occupancy and packet arrival ticks during a 177.8 ms arrival
                 pause in the 5 m run with RSSI polling disabled. The burst of arriving packets at
                 47.94 s filled the 16-frame queue to capacity.
             </figcaption>
@@ -340,8 +340,6 @@
 </div>
 <footer class="site-footer">
     ECE 4760, Fall 2026  ·  Cornell University
-     · 
-    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 <script>
 window.MathJax = {

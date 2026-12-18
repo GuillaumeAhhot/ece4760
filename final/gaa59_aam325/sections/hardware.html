@@ -49,6 +49,7 @@
             <li><a href="#pinmap">Pin Map</a></li>
             <li><a href="#bom">Parts List</a></li>
             <li><a href="#build-notes">Build Notes</a></li>
+            <li><a href="#setup">Setup</a></li>
         </ul>
     </aside>
     <article class="section-content">
@@ -75,27 +76,19 @@
             microcontroller's 3.3 V rail.
         </p>
 
-        <!-- Uncomment once figures/node_photo.png is added.
         <figure class="figure figure-zoomable">
             <a href="#zoom-node-photo">
-                <img src="../figures/node_photo.png"
-                     alt="Annotated photograph of a single speakerphone node showing the Pico 2 W, INMP441 microphone, MCP4822 DAC, AEC toggle button, and role jumper.">
+                <img src="../figures/annotated_photo.jpg"
+                     alt="Annotated photograph of a single speakerphone node showing the Raspberry Pi Pico 2 W and its Wi-Fi module, the INMP441 I2S microphone, the MCP4822 DAC, the 3.5 mm audio jack, the GPIO 5 role jumper, and the GPIO 11 AEC toggle button.">
             </a>
             <figcaption>
-                Figure 1. Annotated view of one completed speakerphone node.
+                Figure 3. Annotated view of one completed speakerphone node.
             </figcaption>
         </figure>
         <div class="zoom-overlay" id="zoom-node-photo">
             <a href="#_">
-                <img src="../figures/node_photo.png" alt="Enlarged annotated photograph of one speakerphone node.">
+                <img src="../figures/annotated_photo.jpg" alt="Enlarged annotated photograph of one speakerphone node.">
             </a>
-        </div>
-        -->
-
-        <div class="todo todo-figure">
-            FIGURE: <code>figures/node_photo.png</code><br>
-            Annotated top-down photo of one completed node labeling the Pico 2 W, INMP441 breakout,
-            MCP4822 DAC, audio output jack, GPIO 11 button, and GPIO 5 role jumper.
         </div>
 
         <h2 id="schematic">Schematic</h2>
@@ -104,14 +97,13 @@
             to the GPIO assignments listed in the <a href="#pinmap">Pin Map</a> section.
         </p>
 
-        <!-- Uncomment once figures/schematic.png is added.
         <figure class="figure figure-zoomable">
             <a href="#zoom-schematic">
                 <img src="../figures/schematic.png"
                      alt="Full circuit schematic for one speakerphone node showing the Pico 2 W, INMP441 I2S microphone, MCP4822 DAC, push button, role jumper, and speaker output.">
             </a>
             <figcaption>
-                Figure 2. Complete one-node circuit schematic. Both AP and STA units share this
+                Figure 4. Complete one-node circuit schematic. Both AP and STA units share this
                 wiring, with the GPIO 5 jumper installed only on the AP node.
             </figcaption>
         </figure>
@@ -119,14 +111,6 @@
             <a href="#_">
                 <img src="../figures/schematic.png" alt="Enlarged one-node circuit schematic.">
             </a>
-        </div>
-        -->
-
-        <div class="todo todo-figure">
-            FIGURE: <code>figures/schematic.png</code><br>
-            Full one-node schematic (KiCad, ExpressPCB, or circuitikz) showing Pico 2 W, INMP441
-            (VDD, GND, L/R to GND, SCK, WS, SD), MCP4822 (VDD, VSS, CS, SCK, SDI, LDAC to GND,
-            VOUTA direct to 3.5 mm speaker jack), GPIO 11 button, and GPIO 5 role jumper.
         </div>
 
         <h2 id="mic">INMP441 I2S Microphone</h2>
@@ -181,14 +165,11 @@
             audio jack. Because the speaker is USB-powered separately from the Pico's 3.3 V
             regulator, audio playback does not load the microcontroller supply rail. During testing,
             we kept the speaker at a moderate volume setting to avoid nonlinear speaker distortion
-            and to keep acoustic feedback manageable when AEC is toggled off.
+            and to keep acoustic feedback manageable when AEC is toggled off. Each speaker sat a
+            few inches from its node's INMP441 microphone: far enough apart to avoid runaway
+            positive feedback, but close enough that the speaker's output coupled strongly into
+            the microphone, producing an echo that the AEC had to remove.
         </p>
-
-        <div class="todo">
-            <b>Optional detail (Aariv):</b> Note approximate physical spacing and orientation
-            between the V216US speaker and the INMP441 microphone if you want to document the
-            acoustic echo path geometry.
-        </div>
 
         <h2 id="controls">Button, LED, and Role Jumper</h2>
         <p>
@@ -322,54 +303,92 @@
         </p>
         <p>
             We rebuilt both breadboards to orient the Pico 2 W with its antenna clear at the edge
-            of the board, keeping the DAC and surrounding wiring behind the microcontroller and
-            shortening the I2S (1.024 MHz) and SPI (10 MHz) jumper runs. Reorienting the antenna
+            of the board, keeping the DAC, microphone, and the I2S (1.024 MHz) and SPI (10 MHz)
+            jumper runs behind the microcontroller and away from the antenna. Reorienting the antenna
             resolved the short-range link dropouts and made both nodes reliable across our 1 m to
             15 m wireless tests.
         </p>
 
-        <!-- Uncomment once figures/breadboard_before.png and figures/breadboard_after.png are added.
         <figure class="figure figure-zoomable">
             <a href="#zoom-bb-before">
-                <img src="../figures/breadboard_before.png"
+                <img src="../figures/breadboard_before.jpg"
                      alt="Initial breadboard wiring with the Pico 2 W USB port on the edge and the 2.4 GHz antenna buried in the middle behind the DAC.">
             </a>
             <figcaption>
-                Figure 3a. Initial breadboard layout with the Pico 2 W USB port on the edge,
+                Figure 5a. Initial breadboard layout with the Pico 2 W USB port on the edge,
                 placing the onboard WiFi antenna in the middle of the board behind the DAC.
+            </figcaption>
+        </figure>
+
+        <figure class="figure figure-zoomable">
+            <a href="#zoom-bb-after">
+                <img src="../figures/breadboard_after.jpg"
+                     alt="Rebuilt breadboard layout with the Pico 2 W antenna positioned at the clear edge of the board.">
+            </a>
+            <figcaption>
+                Figure 5b. Rebuilt breadboard layout with the Pico 2 W antenna positioned at the
+                clear edge of the board and the I2S/SPI wiring routed behind it.
             </figcaption>
         </figure>
         <div class="zoom-overlay" id="zoom-bb-before">
             <a href="#_">
-                <img src="../figures/breadboard_before.png" alt="Enlarged initial breadboard layout.">
+                <img src="../figures/breadboard_before.jpg" alt="Enlarged initial breadboard layout.">
             </a>
         </div>
-
-        <figure class="figure figure-zoomable">
-            <a href="#zoom-bb-after">
-                <img src="../figures/breadboard_after.png"
-                     alt="Rebuilt breadboard layout with the Pico 2 W antenna positioned at the clear edge of the board.">
-            </a>
-            <figcaption>
-                Figure 3b. Rebuilt breadboard layout with the Pico 2 W antenna positioned at the
-                clear edge of the board and shorter I2S/SPI wiring.
-            </figcaption>
-        </figure>
         <div class="zoom-overlay" id="zoom-bb-after">
             <a href="#_">
-                <img src="../figures/breadboard_after.png" alt="Enlarged rebuilt breadboard layout.">
+                <img src="../figures/breadboard_after.jpg" alt="Enlarged rebuilt breadboard layout.">
             </a>
         </div>
-        -->
 
-        <div class="todo todo-figure">
-            FIGURE (Before): <code>figures/breadboard_before.png</code><br>
-            Photo of the original breadboard build with the Pico antenna in the middle of the board.
+        <h2 id="setup">Setup</h2>
+        <p>
+            Figure 6 shows the complete two-node communication system as we ran it in the lab.
+            Each speakerphone node is powered over USB and connected through its 3.5 mm jack to a
+            powered external speaker. When both boards boot, the AP node hosts the WiFi network and
+            the STA node joins it. The two nodes then stream microphone audio to each other over
+            UDP, so speech picked up at one node plays from the speaker at the other. In this
+            example setup, both boards are raised off the bench to keep their antennas clear of
+            nearby obstructions, which helps reduce packet loss.
+        </p>
+        <p>
+            The USB connection also carries telemetry to a lab PC. In Figure 6b, our Python
+            visualization tool is plotting the live audio and echo canceller signals from that node
+            during a call.
+        </p>
+
+        <div class="figure-pair">
+            <figure class="figure figure-zoomable">
+                <a href="#zoom-setup-1">
+                    <img src="../figures/setup_1.jpg"
+                         alt="One speakerphone node on a breadboard raised on a paper towel roll, with its 3.5 mm output cabled to a pair of powered computer speakers on the lab bench.">
+                </a>
+                <figcaption>
+                    Figure 6a. One node raised on the bench, driving a pair of powered computer
+                    speakers through its 3.5 mm jack.
+                </figcaption>
+            </figure>
+
+            <figure class="figure figure-zoomable">
+                <a href="#zoom-setup-2">
+                    <img src="../figures/setup_2.jpg"
+                         alt="The second speakerphone node on a breadboard raised on a cardboard box, with its USB cable running to a lab PC whose monitor shows live telemetry plots.">
+                </a>
+                <figcaption>
+                    Figure 6b. The second node, with live telemetry from our visualization tool on
+                    the monitor behind it.
+                </figcaption>
+            </figure>
         </div>
-
-        <div class="todo todo-figure">
-            FIGURE (After): <code>figures/breadboard_after.png</code><br>
-            Photo of the rebuilt breadboard with the Pico antenna cleared at the edge of the board.
+        <div class="zoom-overlay" id="zoom-setup-1">
+            <a href="#_">
+                <img src="../figures/setup_1.jpg" alt="Enlarged view of the first node's setup.">
+            </a>
+        </div>
+        <div class="zoom-overlay" id="zoom-setup-2">
+            <a href="#_">
+                <img src="../figures/setup_2.jpg" alt="Enlarged view of the second node's setup.">
+            </a>
         </div>
 
         <nav class="section-footer-nav" aria-label="Section navigation">
@@ -386,8 +405,6 @@
 </div>
 <footer class="site-footer">
     ECE 4760, Fall 2026  ·  Cornell University
-     · 
-    <a href="TODO_GITHUB_URL">GitHub</a>
 </footer>
 <script>
 window.MathJax = {

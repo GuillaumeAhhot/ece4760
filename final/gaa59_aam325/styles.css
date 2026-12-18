@@ -340,6 +340,30 @@ em     { font-style: italic; }
     margin: 1.75rem -40px;
 }
 
+/* Two figures side by side; stacks on narrow screens */
+.figure-pair {
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+    margin: 1.75rem 0;
+}
+.figure-pair .figure {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+}
+@media (max-width: 600px) {
+    .figure-pair { flex-direction: column; }
+}
+.figure-pair-caption {
+    margin: -1rem 0 1.75rem;
+    text-align: center;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    font-style: italic;
+    line-height: 1.5;
+}
+
 /* ── Figure Zoom (lightbox) ─────────────────────────────────── */
 .figure-zoomable img {
     cursor: zoom-in;

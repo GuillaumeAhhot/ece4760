@@ -157,7 +157,7 @@
                      and right channel slots.">
             </a>
             <figcaption>
-                Figure 3. I2S microphone interface timing. Each sample
+                Figure 7. I2S microphone interface timing. Each sample
                 period contains 64 serial clock cycles. The PIO state
                 machine captures the left channel and generates the
                 remaining clock cycles without reading the right channel.
@@ -350,7 +350,7 @@ channel_config_set_chain_to(&amp;d, mch[1 - i]);</code></pre>
                      Core 0 processes completed frames.">
             </a>
             <figcaption>
-                Figure 4. Ping-pong DMA operation during microphone
+                Figure 8. Ping-pong DMA operation during microphone
                 acquisition. Each channel captures 128 samples over
                 an 8 ms interval while the previously completed
                 buffer is available for processing.
@@ -578,7 +578,7 @@ mic_hp_z2 = 0.95920315f * x
                      with a cutoff frequency of 150 Hz.">
             </a>
             <figcaption>
-                Figure 5. Calculated frequency response of the
+                Figure 9. Calculated frequency response of the
                 microphone high-pass filter using the coefficients
                 implemented in the firmware.
             </figcaption>
@@ -908,7 +908,7 @@ int32_t delta_s = (dt_us &gt;= 0)
                      blocks and the corresponding reference samples.">
             </a>
             <figcaption>
-                Figure 6. Example of microphone and playback reference
+                Figure 10. Example of microphone and playback reference
                 alignment. A microphone frame beginning 2 ms after
                 the start of a DAC block requires 96 samples from
                 that block and 32 samples from the following block.
@@ -1019,8 +1019,7 @@ int32_t delta_s = (dt_us &gt;= 0)
     </article>
 </div>
 <footer class="site-footer">
-    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University &nbsp;&middot;&nbsp;
-    <a href="TODO_GITHUB_URL">TODO: repo link</a>
+    ECE 4760, Fall 2026 &nbsp;&middot;&nbsp; Cornell University
 </footer>
 <script>
 window.MathJax = {
